@@ -280,15 +280,13 @@ class HeuristicSolver:
                 status=SolveStatus.INFEASIBLE,
                 data_version=problem.data_version,
             )
-        shortest = min(candidate[0] for candidate in candidates)
-        eligible = [candidate for candidate in candidates if candidate[0] <= shortest * 1.02]
         best_km, _, best_cal, best_order = min(
-            eligible,
+            candidates,
             key=lambda candidate: (
+                round(candidate[0], 1),
                 candidate[1]["region_backtracks"],
                 candidate[1]["hops_over_5000_km"],
                 candidate[1]["longest_hop_km"],
-                candidate[0],
             ),
         )
         return (best_cal, best_order), SolverMetadata(
@@ -299,6 +297,5 @@ class HeuristicSolver:
             time_limit_s=config.time_limit_s,
             status=SolveStatus.FEASIBLE,
             objective_km=best_km,
-            shortest_candidate_km=shortest,
             data_version=problem.data_version,
         )

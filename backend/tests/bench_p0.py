@@ -1,10 +1,9 @@
-"""Phase 0 benchmark harness (P0-09): measures problem shape, not solver yet.
+"""Phase 0 benchmark harness: measures problem shape, not solver yet.
 
 Reports per N in {20,22,24}: weekends, feasible cells, distance-matrix stats,
 baseline distance (greedy). Phase 1 appends solver wall-time/objective/gap.
 """
 
-import json
 import sys
 import time
 from pathlib import Path
@@ -61,10 +60,5 @@ def run_case(n: int, year: int = 2026, repeats: int = 3) -> dict:
 
 if __name__ == "__main__":
     results = [run_case(n) for n in (20, 22, 24)]
-    out = ROOT / "docs" / "BENCHMARK_P0.json"
-    out.write_text(
-        json.dumps({"phase": "P0-shape-only", "results": results}, indent=2) + "\n"
-    )
     for r in results:
         print(r)
-    print(f"wrote {out}")

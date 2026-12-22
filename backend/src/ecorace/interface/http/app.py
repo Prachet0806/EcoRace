@@ -2,9 +2,9 @@
 
 Config (env):
   ECORACE_CORS_ORIGINS: comma-separated extra origins (default http://localhost:3000)
-  ECORACE_CORS_ALLOW_LAN: auto-allow this machine's private-IPv4 origins on
-    ports 3000/3100 (default 1; set 0 to disable). Covers phone/LAN testing
-    without hand-maintaining IPs.
+  ECORACE_CORS_ALLOW_LAN: allow any private-IPv4 origin on ports 3000/3100
+    (default 1; set 0 to disable). Covers phone/LAN testing without
+    hand-maintaining IPs.
   SOLVER_TIMEOUT_SECONDS: total sync budget per run (default 30; one seed gets remaining time)
   SOLVER_CP_SAT_PRESOLVE: first attempt presolve (default 1; set 0 for comparison)
   SOLVER_DIAGNOSTICS: bounded CP-SAT progress log (default 0)
@@ -18,21 +18,20 @@ Config (env):
   RATE_LIMIT_WEEKENDS: season weekends endpoint limit (default 60/minute)
   RATE_LIMIT_RUNS: optimization creation limit (default 10/minute)
   SOLVER_MAX_CONCURRENT: solver slots per process (default 1)
+  CLIENT_IP_HEADER: header holding the visitor address, set by a trusted proxy
+    (default unset = socket address). Rate limits are counted per address.
   ECORACE_MAX_REQUEST_BYTES: maximum request body size (default 16384)
 """
 
 from __future__ import annotations
 
-import ipaddress
 import logging
 import os
-import socket
 import threading
 
 from ecorace.application.optimization_service import AppError
 from ecorace.interface.http.errors import (
     app_error_handler,
-    internal_error_handler,
     validation_handler,
 )
 from ecorace.interface.http.logging import request_id_middleware, setup_logging
@@ -41,29 +40,6 @@ from ecorace.optimization.circuit_breaker import CircuitBreaker
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-
-
-def _lan_origins() -> list[str]:
-    """http origins for this host's private IPv4s (phone/LAN dev testing)."""
-    origins: list[str] = []
-    try:
-        infos = socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)
-    except OSError:
-        return origins
-    seen: set[str] = set()
-    for info in infos:
-        ip = info[4][0]
-        try:
-            if not ipaddress.ip_address(ip).is_private or ip.startswith("127."):
-                continue
-        except ValueError:
-            continue
-        for port in (3000, 3100):
-            origin = f"http://{ip}:{port}"
-            if origin not in seen:
-                seen.add(origin)
-                origins.append(origin)
-    return origins
 
 
 def create_app() -> FastAPI:
@@ -80,14 +56,14 @@ def create_app() -> FastAPI:
         if o.strip()
     ]
     allow_lan = os.environ.get("ECORACE_CORS_ALLOW_LAN", "1") != "0"
-    if allow_lan:
-        origins.extend(o for o in _lan_origins() if o not in origins)
     logging.getLogger("ecorace").info("CORS origins: %s", ",".join(origins))
+    app.middleware("http")(request_id_middleware)
+    # Added last so it is outermost: browsers can only read 413, 429 and 500
+    # replies that also carry the CORS header.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,
-        # Fallback for private IPs getaddrinfo() misses: any RFC1918 origin
-        # on the dev ports. Same trust scope as _lan_origins().
+        # Any RFC1918 origin on the dev ports.
         allow_origin_regex=(
             r"http://(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+):(3000|3100)"
             if allow_lan
@@ -97,8 +73,6 @@ def create_app() -> FastAPI:
         allow_headers=["content-type", "x-request-id"],
         expose_headers=["x-request-id", "retry-after"],
     )
-
-    app.middleware("http")(request_id_middleware)
 
     cb_threshold = int(os.environ.get("SOLVER_CIRCUIT_BREAKER_THRESHOLD", "5"))
     cb_cooldown = int(os.environ.get("SOLVER_CIRCUIT_BREAKER_COOLDOWN_S", "60"))
@@ -119,7 +93,6 @@ def create_app() -> FastAPI:
 
     app.add_exception_handler(AppError, app_error_handler)
     app.add_exception_handler(RequestValidationError, validation_handler)
-    app.add_exception_handler(Exception, internal_error_handler)
 
     app.include_router(router)
 

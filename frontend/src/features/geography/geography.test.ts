@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Circuit } from "@/lib/types";
 import { countByRegion, displayRegion, distinctRegions } from "@/features/geography/region";
-import { project } from "@/features/geography/project";
 import { official2026VenueIds } from "@/features/geography/official";
 import { venueLabel } from "@/features/geography/venueLabel";
 
@@ -83,13 +82,5 @@ describe("official2026VenueIds", () => {
       circuit({ id, f1_current_2026: true }),
     );
     expect(official2026VenueIds(lib)).toEqual(["albert_park", "suzuka", "monza", "abu_dhabi"]);
-  });
-});
-
-describe("project", () => {
-  it("maps bounds and center correctly", () => {
-    expect(project(90, -180, 360, 180)).toEqual({ x: 0, y: 0 });
-    expect(project(-90, 180, 360, 180)).toEqual({ x: 360, y: 180 });
-    expect(project(0, 0, 360, 180)).toEqual({ x: 180, y: 90 });
   });
 });

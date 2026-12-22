@@ -23,7 +23,7 @@ function applyHighlightFilters(map: maplibregl.Map, segmentIds: string[], raceId
   }
 }
 
-// Interactive route map (P0-10/11): consumes API races/segments only.
+// Interactive route map: consumes API races/segments only.
 // Great-circle arcs; hover sync via race_id/segment_id with timeline + legs.
 // Loaded with ssr:false (WebGL needs window).
 export function RouteMap({ run, hovered }: Props) {

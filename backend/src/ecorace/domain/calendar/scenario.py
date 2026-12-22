@@ -1,4 +1,4 @@
-"""Scenario validation (P0-03): exact-match MVP, duplicates, unknown IDs, race count."""
+"""Scenario validation: exact-match MVP, duplicates, unknown IDs, race count."""
 
 from __future__ import annotations
 

@@ -80,15 +80,6 @@ function isAttempt(value: unknown): boolean {
   return true;
 }
 
-function isQualitySelection(value: unknown): boolean {
-  if (value === null) return true;
-  if (!isRecord(value)) return false;
-  return [
-    "shortest_candidate_km", "selected_extra_distance_pct", "longest_hop_km",
-    "hops_over_5000_km", "region_changes", "region_backtracks",
-  ].every((key) => isFiniteNumber(value[key]));
-}
-
 function isProvenance(value: unknown): boolean {
   if (value === null) return true;
   if (!isRecord(value) || typeof value.weather_version !== "string"
@@ -108,8 +99,7 @@ function isProvenance(value: unknown): boolean {
     || !isFiniteNumber(scenario.max_consecutive)
     || !(scenario.summer_break_start === null || isFiniteNumber(scenario.summer_break_start))
     || !(scenario.summer_break_end === null || isFiniteNumber(scenario.summer_break_end))
-    || typeof scenario.pin_end_to_dec_week1 !== "boolean"
-    || !isQualitySelection(value.quality_selection === undefined ? null : value.quality_selection)) return false;
+    || typeof scenario.pin_end_to_dec_week1 !== "boolean") return false;
 
   if (value.timing_ms !== undefined) {
     if (!isRecord(value.timing_ms) || !Object.values(value.timing_ms).every(isFiniteNumber)) return false;
@@ -228,20 +218,6 @@ export function getRun(runId: string): RunPayload | null {
   return res.status === "found" ? res.run : null;
 }
 
-export function recentRuns(): RunPayload[] {
-  try {
-    const ids = recentRunIds();
-    const runs: RunPayload[] = [];
-    for (const id of ids) {
-      const run = getRun(id);
-      if (run) runs.push(run);
-    }
-    return runs;
-  } catch {
-    return [];
-  }
-}
-
 export function recentRunIds(): string[] {
   try {
     const value: unknown = JSON.parse(sessionStorage.getItem(INDEX_KEY) ?? "[]");
@@ -250,17 +226,6 @@ export function recentRunIds(): string[] {
       : [];
   } catch {
     return [];
-  }
-}
-
-export function removeRun(runId: string): void {
-  if (!VALID_ID.test(runId)) return;
-  try {
-    sessionStorage.removeItem(RUN_KEY(runId));
-    const ids = recentRunIds().filter((id) => id !== runId);
-    sessionStorage.setItem(INDEX_KEY, JSON.stringify(ids));
-  } catch {
-    // Best effort.
   }
 }
 

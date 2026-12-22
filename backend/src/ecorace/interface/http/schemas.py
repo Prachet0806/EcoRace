@@ -1,6 +1,6 @@
 """HTTP DTOs. Transport shapes only — never domain entities.
 
-Field names mirror docs/08_API_CONTRACT.md §3-§4.
+Fields are documented in docs/API.md.
 """
 
 from __future__ import annotations

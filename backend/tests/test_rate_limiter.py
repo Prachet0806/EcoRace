@@ -24,6 +24,15 @@ def test_sliding_window_retry_after_tracks_oldest_request(monkeypatch):
     assert request_logging._consume_quota_in_memory("client:test", 2, 60)[0] is True
 
 
+def test_large_limits_are_enforced():
+    request_logging._QUOTA_WINDOWS.clear()
+    allowed = [
+        request_logging._consume_quota_in_memory("client:large", 1500, 3600)[0]
+        for _ in range(1600)
+    ]
+    assert allowed.count(True) == 1500
+
+
 def test_root_health_uses_health_rate_limit():
     from starlette.requests import Request
 

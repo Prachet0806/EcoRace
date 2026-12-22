@@ -6,7 +6,7 @@ import { SelectedTracksPane } from "@/features/builder/SelectedTracksPane";
 import type { Circuit } from "@/lib/types";
 
 // Central workspace: the two-pane interaction is the product centerpiece.
-// Both panes derive from canonical circuits + selectedIds (09 §4) — the
+// Both panes derive from canonical circuits + selectedIds — the
 // selectedTrackIds invariant is unchanged, only the presentation is new.
 interface Props {
   circuits: Circuit[];

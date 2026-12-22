@@ -1,4 +1,4 @@
-"""Deterministic baseline (P0-07): input order -> earliest feasible weekend.
+"""Deterministic baseline: input order -> earliest feasible weekend.
 
 Respects: occupancy (one/weekend), weather, streak limit, summer-break
 exclusions, optional pinned finale. Raises BaselineInfeasible if greedy

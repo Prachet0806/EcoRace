@@ -196,7 +196,7 @@ describe("recent-runs and validation", () => {
     throwOnSet = true;
     // Simulate saveRun failure during optimization completion
     saveRun(mockPayload);
-    useScenarioStore.getState().setDone(mockPayload.run_id, mockPayload);
+    useScenarioStore.getState().setDone(mockPayload);
 
     // In-memory immediate result survives storage failure
     const inMemory = useScenarioStore.getState().immediateResult;
@@ -207,7 +207,7 @@ describe("recent-runs and validation", () => {
   it("treats result as unavailable after a hard refresh when storage is blocked", () => {
     throwOnSet = true;
     saveRun(mockPayload);
-    useScenarioStore.getState().setDone(mockPayload.run_id, mockPayload);
+    useScenarioStore.getState().setDone(mockPayload);
 
     // Simulate page reload / fresh tab with blocked storage
     // On hard refresh, in-memory Zustand immediateResult is reset to null

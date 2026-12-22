@@ -1,11 +1,8 @@
 """OR-Tools CP-SAT solver.
 
-Implements the frozen FORMULATION.md constraints/objective with a sequence
-encoding channeled to x[c,w]/r[w] (see docs/FORMULATION.md implementation
-addendum): s[k]/t[k] replace the explicit y/circuit encoding because calendar
-time-order makes the route a DAG — provably the same feasible set and costs.
-Domain code never imported here in reverse: this module depends on the domain,
-not vice versa.
+One exact model (see docs/OPTIMIZER.md): x[c,w] places circuits on weekends,
+successor arcs with AddCircuit price the route, and t[c] keeps both in the same
+time order. Domain code never imports this module.
 """
 
 from __future__ import annotations
@@ -99,101 +96,69 @@ class ORToolsSolver:
         n = len(ids)
         weekends = list(problem.weekends)
         w = len(weekends)
-        index_of = {c: i for i, c in enumerate(ids)}
-        windex_of = {x.id: k for k, x in enumerate(weekends)}
         matrix = build_distance_matrix(problem.circuits, ids)
-        meters = [[int(round(matrix[i][j] * 1000)) for j in range(n)] for i in range(n)]
         break_ids = summer_break_weekend_ids(problem.scenario, problem.weekends)
 
         model = cp_model.CpModel()
-        s = [model.NewIntVar(0, n - 1, f"s[{k}]") for k in range(n)]
-        t = [
-            model.NewIntVar(k, w - n + k, f"t[{k}]") for k in range(n)
-        ]  # increasing: room both sides
-        model.AddAllDifferent(s)
-        for k in range(n - 1):
-            model.Add(t[k + 1] >= t[k] + 1)
-        N = problem.scenario.max_consecutive
-        for k in range(n - N):  # t[k+N]==t[k]+N <=> N+1 consecutive occupied weekends
-            model.Add(t[k + N] - t[k] >= N + 1)
-        if problem.scenario.pin_end_to_dec_week1:
-            model.Add(t[n - 1] == w - 1)
-        # Monthly minimum: every horizon month untouched by the summer break
-        # hosts at least one race. Month index per race via element lookup,
-        # then one BoolOr per month over (race, month) membership vars.
-        # (An earlier per-(race, weekend) reification exploded presolve Probe
-        # to 1.3M+ clauses and stalled first solutions — measured V1.1.)
-        month_of = [weekends[wi].friday.month for wi in range(w)]
-        m = [model.NewIntVar(1, 12, f"m[{k}]") for k in range(n)]
-        for k in range(n):
-            model.AddElement(t[k], month_of, m[k])
-        month_bool_vars: dict[tuple[int, int], object] = {}
-        for month in covered_months(weekends, break_ids):
-            lits = []
-            for k in range(n):
-                c = model.NewBoolVar(f"cov_{month}_{k}")
-                model.Add(m[k] == month).OnlyEnforceIf(c)
-                model.Add(m[k] != month).OnlyEnforceIf(c.Not())
-                lits.append(c)
-                month_bool_vars[(k, month)] = c
-            model.AddBoolOr(lits)
-
-        # Weather: post the SMALL side of the feasibility partition (identical
-        # semantics on a closed pair universe; keeps the model compact).
-        feasible_set = {
-            (index_of[c], windex_of[x.id])
-            for c in ids
-            for x in weekends
-            if problem.weather.is_feasible(c, x.id) and x.id not in break_ids
+        # Blocked pairs (weather, summer break) simply get no variable.
+        x = {
+            (i, k): model.NewBoolVar(f"x[{i},{k}]")
+            for i, cid in enumerate(ids)
+            for k, weekend in enumerate(weekends)
+            if weekend.id not in break_ids
+            and problem.weather.is_feasible(cid, weekend.id)
         }
-        all_pairs = [(ci, wi) for ci in range(n) for wi in range(w)]
-        forbidden = [p for p in all_pairs if p not in feasible_set]
-        use_forbidden = len(forbidden) <= len(feasible_set)
-        rows = forbidden if use_forbidden else sorted(feasible_set)
-        for k in range(n):
-            if not rows:
-                continue
-            if use_forbidden:
-                model.AddForbiddenAssignments([s[k], t[k]], rows)
-            else:
-                model.AddAllowedAssignments([s[k], t[k]], rows)
+        by_circuit = [[(k, x[i, k]) for k in range(w) if (i, k) in x] for i in range(n)]
+        by_weekend = [[x[i, k] for i in range(n) if (i, k) in x] for k in range(w)]
+        for options in by_circuit:
+            model.AddExactlyOne(var for _, var in options)
+        for options in by_weekend:
+            model.AddAtMostOne(options)
+        races_on = [sum(options) for options in by_weekend]
+        N = problem.scenario.max_consecutive
+        for k in range(w - N):
+            model.Add(sum(races_on[k : k + N + 1]) <= N)
+        for month_weekends in covered_months(weekends, break_ids).values():
+            model.Add(sum(races_on[k] for k in month_weekends) >= 1)
+        if problem.scenario.pin_end_to_dec_week1:
+            model.Add(races_on[-1] == 1)
 
-        # Transition cost via element lookup (no reified z-variables):
-        flat = [meters[i][j] for i in range(n) for j in range(n)]
+        t = [model.NewIntVar(0, w - 1, f"t[{i}]") for i in range(n)]
+        for i, options in enumerate(by_circuit):
+            model.Add(t[i] == sum(k * var for k, var in options))
+
+        # Node n is a depot: it opens and closes the route at zero cost.
+        arcs = {
+            (i, j): model.NewBoolVar(f"arc[{i},{j}]")
+            for i in range(n + 1)
+            for j in range(n + 1)
+            if i != j
+        }
+        model.AddCircuit([(i, j, arc) for (i, j), arc in arcs.items()])
         costs = []
-        for k in range(n - 1):
-            idx = model.NewIntVar(0, n * n - 1, f"idx[{k}]")
-            model.Add(idx == s[k] * n + s[k + 1])  # linear: n is const
-            c = model.NewIntVar(0, max(flat), f"cost[{k}]")
-            model.AddElement(idx, flat, c)
-            costs.append(c)
+        for (i, j), arc in arcs.items():
+            if n not in (i, j):
+                model.Add(t[j] >= t[i] + 1).OnlyEnforceIf(arc)
+                costs.append(int(round(matrix[i][j] * 1000)) * arc)
         model.Minimize(sum(costs))
 
-        # Consistent hint from the heuristic calendar's time order: k-th race
-        # hints BOTH s[k] (its circuit) and t[k] (its weekend). Mixed-source
-        # hints are infeasible and poison the search (measured P1).
-        # Completeness matters: monthly membership bools must be hinted too —
-        # partial hints stall first solutions (measured V1.1).
         hint_supplied = False
         if config.use_hint and hint_calendar is not None:
-            cal_order = [
-                hint_calendar.assignment[x.id]
-                for x in weekends
-                if x.id in hint_calendar.assignment
+            slots = [
+                (ids.index(hint_calendar.assignment[weekend.id]), k)
+                for k, weekend in enumerate(weekends)
+                if weekend.id in hint_calendar.assignment
             ]
-            if sorted(cal_order) == sorted(ids):
+            order = [i for i, _ in slots]
+            if sorted(order) == list(range(n)):
                 hint_supplied = True
-                hint_twi = [
-                    windex_of[x.id]
-                    for x in weekends
-                    if x.id in hint_calendar.assignment
-                ]
-                hint_months = [weekends[twi].friday.month for twi in hint_twi]
-                for k, cid in enumerate(cal_order):
-                    model.AddHint(s[k], index_of[cid])
-                    model.AddHint(t[k], hint_twi[k])
-                for (k, month), b in month_bool_vars.items():
-                    model.AddHint(b, month == hint_months[k])
+                placed, route = set(slots), set(zip([n, *order], [*order, n]))
+                for key, var in x.items():
+                    model.AddHint(var, key in placed)
+                for key, arc in arcs.items():
+                    model.AddHint(arc, key in route)
+                for i, k in slots:
+                    model.AddHint(t[i], k)
 
         built_at = time.perf_counter()
         built_cpu = time.process_time()
@@ -203,7 +168,7 @@ class ORToolsSolver:
             "presolve": config.presolve,
             "num_workers": config.num_workers,
             "hint_supplied": hint_supplied,
-            "weather_feasible_pairs": len(feasible_set),
+            "weather_feasible_pairs": len(x),
             "model_variables": len(proto.variables),
             "model_constraints": len(proto.constraints),
             "model_build_ms": int((built_at - t0) * 1000),
@@ -231,11 +196,9 @@ class ORToolsSolver:
         solver.parameters.max_time_in_seconds = solver_limit_s
         solver.parameters.random_seed = config.seed
         solver.parameters.num_search_workers = config.num_workers
-        # Presolve OFF by default: Probe can expand table/element encodings
-        # and stall search within small budgets (measured P1). Presolve ON
-        # locks a provided hint almost instantly but improves weakly — the
-        # pipeline portfolios both (first seed ON for safety, rest OFF).
         solver.parameters.cp_model_presolve = config.presolve
+        # Level 2 adds route cuts: the official 24 prove optimal in ~1s, not ~18s.
+        solver.parameters.linearization_level = 2
         diagnostic_parts: list[str] = []
         diagnostic_chars = 0
         progress_markers: list[str] = []
@@ -310,21 +273,20 @@ class ORToolsSolver:
             )
 
         if status == cp_model.OPTIMAL:
-            cal = self._extract(solver, s, t, ids, weekends)
+            cal = self._extract(solver, x, ids, weekends)
             return cal, meta(
                 SolveStatus.FEASIBLE_OPTIMAL, solver.ObjectiveValue() / 1000.0, True
             )
         if status == cp_model.FEASIBLE:
-            cal = self._extract(solver, s, t, ids, weekends)
+            cal = self._extract(solver, x, ids, weekends)
             return cal, meta(
                 SolveStatus.FEASIBLE_TIMEOUT, solver.ObjectiveValue() / 1000.0, False
             )
         return None, meta(_status_without_solution(status), None, False)
 
     @staticmethod
-    def _extract(solver: cp_model.CpSolver, s, t, ids: list[str], weekends) -> Calendar:
-        n = len(ids)
-        order = [ids[int(solver.Value(s[k]))] for k in range(n)]
-        slots = [int(solver.Value(t[k])) for k in range(n)]
-        assignment = {weekends[slots[k]].id: order[k] for k in range(n)}
+    def _extract(solver: cp_model.CpSolver, x, ids: list[str], weekends) -> Calendar:
+        assignment = {
+            weekends[k].id: ids[i] for (i, k), var in x.items() if solver.Value(var)
+        }
         return Calendar(weekends=tuple(weekends), assignment=assignment)

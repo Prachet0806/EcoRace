@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { selectionError, useScenarioStore } from "@/lib/scenario-store";
 
-describe("selectionError (exact-match P0-03)", () => {
+describe("selectionError (exact match)", () => {
   it("requires exact equality", () => {
     expect(selectionError(20, 20)).toBeNull();
     expect(selectionError(18, 20)).toContain("2 more");
@@ -53,14 +53,11 @@ describe("scenario store (single source of truth)", () => {
     setMaxConsecutive(3);
   });
 
-  it("normalizes inverted summer breaks and toggles the finale pin", () => {
+  it("normalizes inverted summer breaks", () => {
     const s = useScenarioStore.getState();
     s.setSummerBreak({ start: 21, end: 19 });
     expect(useScenarioStore.getState().summerBreak).toEqual({ start: 19, end: 21 });
     s.setSummerBreak(null);
     expect(useScenarioStore.getState().summerBreak).toBeNull();
-    s.setPinEnd(true);
-    expect(useScenarioStore.getState().pinEnd).toBe(true);
-    s.setPinEnd(false);
   });
 });

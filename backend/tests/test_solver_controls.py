@@ -49,6 +49,19 @@ def test_busy_solver_returns_promptly_without_creating_scenario():
         app.state.solver_slots.release()
 
 
+def test_short_budgets_do_not_open_breaker_for_others():
+    """Callers choose budget_s, so running out of it must not block other users."""
+    app = create_app()
+    app.state.circuit_breaker = CircuitBreaker(failure_threshold=2, cooldown_s=60)
+    with TestClient(app) as client:
+        for _ in range(3):
+            hostile = client.post(
+                "/api/v1/optimization/runs", json={**PAYLOAD, "budget_s": 1e-300}
+            )
+            assert hostile.status_code == 504
+        assert client.post("/api/v1/optimization/runs", json=PAYLOAD).status_code == 200
+
+
 def test_solver_failure_opens_breaker_stateless(monkeypatch):
     """Injected solver failure returns 500, opens breaker, and subsequent requests get 503."""
     app = create_app()

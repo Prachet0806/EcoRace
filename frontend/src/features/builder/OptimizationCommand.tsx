@@ -10,7 +10,6 @@ interface Props {
   seasonYear: number;
   maxConsecutive: number;
   summerBreak: SummerBreak | null | undefined;
-  pinEnd: boolean;
   onOptimize: () => void;
 }
 
@@ -22,7 +21,6 @@ export function OptimizationCommand({
   seasonYear,
   maxConsecutive,
   summerBreak,
-  pinEnd,
   onOptimize,
 }: Props) {
   const isReady = !disabled && !running;

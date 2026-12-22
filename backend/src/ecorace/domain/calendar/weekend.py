@@ -1,4 +1,4 @@
-"""EcoRace domain: calendar contracts (P0-01/P0-02).
+"""EcoRace domain: calendar contracts.
 
 Weekend = {Friday, Saturday, Sunday}, id = Friday ISO date.
 Season Y: first Friday >= Mar 1 .. first Friday with Sunday >= Dec 1, step 7d.

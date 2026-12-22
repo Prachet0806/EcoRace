@@ -25,7 +25,6 @@ _QUOTA = re.compile(r"^([1-9][0-9]*)/(second|minute|hour)$")
 # Guarded by _QUOTA_LOCK for thread safety.
 _QUOTA_WINDOWS: dict[str, list[float]] = {}
 _QUOTA_LOCK = threading.Lock()
-_MAX_ENTRIES_PER_KEY = 1000  # bound memory per client+group
 _MAX_TRACKED_KEYS = 5000     # maximum number of client:group keys to track
 _LAST_PRUNE_TIME: float = 0.0
 _PRUNE_INTERVAL_S: float = 60.0  # prune at most once every 60 seconds
@@ -41,8 +40,6 @@ def _limit_for(request: Request) -> tuple[int, int, str]:
         env, default, group = "RATE_LIMIT_WEEKENDS", "60/minute", "weekends"
     elif path == "/api/v1/optimization/runs" and request.method == "POST":
         env, default, group = "RATE_LIMIT_RUNS", "10/minute", "runs"
-    elif path.startswith("/api/v1/optimization/"):
-        env, default, group = "RATE_LIMIT_GET_RUN", "60/minute", "results"
     else:
         env, default, group = "RATE_LIMIT_DEFAULT", "60/minute", "default"
     setting = os.environ.get(env, default)
@@ -50,6 +47,12 @@ def _limit_for(request: Request) -> tuple[int, int, str]:
     if match is None:
         raise ValueError(f"Invalid {env}: {setting}")
     return int(match[1]), {"second": 1, "minute": 60, "hour": 3600}[match[2]], group
+
+
+def _client_address(request: Request) -> str:
+    header = os.environ.get("CLIENT_IP_HEADER")
+    forwarded = request.headers.get(header) if header else None
+    return forwarded or (request.client.host if request.client else "unknown")
 
 
 def _consume_quota_in_memory(scope: str, limit: int, window_s: int) -> tuple[bool, int]:
@@ -79,9 +82,6 @@ def _consume_quota_in_memory(scope: str, limit: int, window_s: int) -> tuple[boo
             retry_after = max(1, math.ceil(recent[0] + window_s - now))
             return False, retry_after
         recent.append(now)
-        # Bound memory: keep only the most recent entries per key.
-        if len(recent) > _MAX_ENTRIES_PER_KEY:
-            recent = recent[-_MAX_ENTRIES_PER_KEY:]
         _QUOTA_WINDOWS[key] = recent
         retry_after = max(1, math.ceil(recent[0] + window_s - now))
     return True, retry_after
@@ -144,40 +144,14 @@ async def request_id_middleware(request: Request, call_next):
     token = request_id_var.set(rid)
     start = time.perf_counter()
     try:
-        from ecorace.interface.http.errors import envelope
+        try:
+            response = await _limited_response(request, call_next)
+        except Exception as exc:
+            # Handled here, not by FastAPI's outermost layer, so a crash reply
+            # keeps its request id and CORS header.
+            from ecorace.interface.http.errors import internal_error_handler
 
-        max_bytes = int(os.environ.get("ECORACE_MAX_REQUEST_BYTES", "16384"))
-        declared = request.headers.get("content-length")
-        too_large = False
-        if request.method in ("POST", "PUT", "PATCH"):
-            if declared is not None and (not declared.isdecimal() or int(declared) > max_bytes):
-                too_large = True
-            else:
-                payload = bytearray()
-                async for chunk in request.stream():
-                    payload.extend(chunk)
-                    if len(payload) > max_bytes:
-                        too_large = True
-                        break
-                if not too_large:
-                    request._body = bytes(payload)
-        if too_large:
-            response = JSONResponse(status_code=413, content=envelope("PAYLOAD_TOO_LARGE", "Request body exceeds the size limit."))
-        elif (
-            request.url.path.startswith("/api/v1/") or request.url.path == "/health"
-        ) and request.method != "OPTIONS":
-            limit, window_s, group = _limit_for(request)
-            client = request.client.host if request.client else "unknown"
-            allowed, retry_after = _consume_quota_in_memory(f"{client}:{group}", limit, window_s)
-            # Opportunistically prune old quota entries periodically without scanning on every request.
-            _maybe_prune_quota_windows()
-            response = await call_next(request) if allowed else JSONResponse(
-                status_code=429,
-                headers={"Retry-After": str(retry_after)},
-                content=envelope("RATE_LIMITED", "Request quota exceeded."),
-            )
-        else:
-            response = await call_next(request)
+            response = await internal_error_handler(request, exc)
         response.headers["x-request-id"] = rid
         logging.getLogger("ecorace.access").info(
             "request_complete",
@@ -190,3 +164,43 @@ async def request_id_middleware(request: Request, call_next):
         return response
     finally:
         request_id_var.reset(token)
+
+
+async def _limited_response(request: Request, call_next):
+    """Apply the body-size and quota limits, then run the route."""
+    from ecorace.interface.http.errors import envelope
+
+    max_bytes = int(os.environ.get("ECORACE_MAX_REQUEST_BYTES", "16384"))
+    declared = request.headers.get("content-length")
+    too_large = False
+    if request.method in ("POST", "PUT", "PATCH"):
+        if declared is not None and (not declared.isdecimal() or int(declared) > max_bytes):
+            too_large = True
+        else:
+            payload = bytearray()
+            async for chunk in request.stream():
+                payload.extend(chunk)
+                if len(payload) > max_bytes:
+                    too_large = True
+                    break
+            if not too_large:
+                request._body = bytes(payload)
+    if too_large:
+        response = JSONResponse(status_code=413, content=envelope("PAYLOAD_TOO_LARGE", "Request body exceeds the size limit."))
+    elif (
+        request.url.path.startswith("/api/v1/") or request.url.path == "/health"
+    ) and request.method != "OPTIONS":
+        limit, window_s, group = _limit_for(request)
+        allowed, retry_after = _consume_quota_in_memory(
+            f"{_client_address(request)}:{group}", limit, window_s
+        )
+        # Opportunistically prune old quota entries periodically without scanning on every request.
+        _maybe_prune_quota_windows()
+        response = await call_next(request) if allowed else JSONResponse(
+            status_code=429,
+            headers={"Retry-After": str(retry_after)},
+            content=envelope("RATE_LIMITED", "Request quota exceeded."),
+        )
+    else:
+        response = await call_next(request)
+    return response

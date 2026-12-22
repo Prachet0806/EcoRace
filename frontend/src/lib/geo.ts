@@ -1,5 +1,7 @@
-// Great-circle interpolation for route rendering (P0-10).
+// Great-circle interpolation for route rendering.
 // Returns [lng, lat] pairs; endpoints exact, intermediate points on the sphere.
+// Longitudes run on past ±180 so a Pacific leg stays one line instead of
+// jumping back across the whole map.
 
 export function greatCirclePoints(
   lat1: number,
@@ -31,7 +33,11 @@ export function greatCirclePoints(
     const x = a * cosP1 * Math.cos(l1) + b * Math.cos(p2) * Math.cos(l2);
     const y = a * cosP1 * Math.sin(l1) + b * Math.cos(p2) * Math.sin(l2);
     const z = a * sinP1 + b * Math.sin(p2);
-    points.push([toDeg(Math.atan2(y, x)), toDeg(Math.asin(Math.min(1, Math.max(-1, z))))]);
+    let lng = toDeg(Math.atan2(y, x));
+    const previous = points.at(-1)?.[0] ?? lng;
+    if (lng - previous > 180) lng -= 360;
+    else if (lng - previous < -180) lng += 360;
+    points.push([lng, toDeg(Math.asin(Math.min(1, Math.max(-1, z))))]);
   }
   return points;
 }

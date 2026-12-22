@@ -50,8 +50,9 @@ test("calendar knobs are configurable without running", async ({ page }) => {
   await page.getByRole("button", { name: "On", exact: true }).click();
   await expect(page.getByLabel("Summer break start weekend")).toHaveCount(0);
 
-  await page.getByLabel(/Pin finale to final planning weekend/).check();
-  await expect(page.getByLabel(/Pin finale to final planning weekend/)).toBeChecked();
+  // Turning it back on restores the same August default.
+  await page.getByRole("button", { name: "Off", exact: true }).click();
+  await expect(page.getByText(/W\d+ · Aug \d+.*→.*W\d+ · Aug \d+/).first()).toBeVisible();
 });
 
 test("turning off the summer break survives a builder reload", async ({ page }) => {

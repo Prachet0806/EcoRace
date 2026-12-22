@@ -11,13 +11,12 @@ Get the API + builder running locally in ~5 minutes.
 ## 2. Backend (FastAPI)
 
 ```powershell
-cd C:\Users\prach\Documents\EcoRace
-
-# Install (once)
+# From the repo root. Install (once)
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e ".[test]"
 
-# Run tests (once, ~60s — includes solver runs)
+# Run tests (once, about a minute, includes solver runs)
 python -m pytest backend/tests/ -q
 
 # Serve (from repo root; PYTHONPATH picks up backend/src)
@@ -32,12 +31,11 @@ Invoke-RestMethod http://localhost:8000/api/v1/health
 (Invoke-RestMethod http://localhost:8000/api/v1/circuits).count   # 42
 ```
 
-Optional env (defaults shown):
+Optional env (defaults shown; full list in [DEPLOY.md](docs/DEPLOY.md#settings)):
 
 ```powershell
-$env:SOLVER_TIMEOUT_SECONDS = '30'        # total sync budget per run, one seed gets remaining time
+$env:SOLVER_TIMEOUT_SECONDS = '30'        # longest a run may take
 $env:ECORACE_CORS_ORIGINS = 'http://localhost:3000'
-$env:ECORACE_DATA_DIR = 'C:\Users\prach\Documents\EcoRace\data'
 ```
 
 ## 3. Frontend (Next.js)
@@ -45,7 +43,7 @@ $env:ECORACE_DATA_DIR = 'C:\Users\prach\Documents\EcoRace\data'
 New terminal (leave the API running):
 
 ```powershell
-cd C:\Users\prach\Documents\EcoRace\frontend
+cd frontend
 
 npm install        # once
 npm test           # vitest unit tests
@@ -63,7 +61,7 @@ Production build check: `npm run typecheck`, then `npm run build`.
 ## 4. First optimization (end to end)
 
 **UI:** open http://localhost:3000/ → add 20 tracks → Optimize Calendar
-→ results page (typical solve: 15–20s).
+→ results page (most runs take a few seconds).
 
 **API directly** (PowerShell):
 
@@ -78,11 +76,8 @@ $run.calendar.races | Select-Object -First 3 race_id, weekend_id, circuit_name
 The POST response contains the complete result. The API has no result lookup or
 history endpoint; the browser keeps results in the current tab's session.
 
-Rules that will reject your request (exact-match MVP):
-
-- `len(circuit_ids)` must equal `race_count` (`INSUFFICIENT_`/`EXCESS_CIRCUITS`)
-- no duplicates (`DUPLICATE_CIRCUIT`), IDs must exist (`UNKNOWN_CIRCUIT_ID`)
-- `race_count` 20–24, `season_year` 2020–2030
+A request needs exactly `race_count` different circuit IDs. See
+[API.md](docs/API.md) for all fields and error codes.
 
 ## 5. Troubleshooting
 
@@ -91,7 +86,7 @@ Rules that will reject your request (exact-match MVP):
 | `ModuleNotFoundError: ecorace` | set `$env:PYTHONPATH='backend/src'` from repo root |
 | `UnicodeDecodeError` on circuits | pull latest — loader pins UTF-8; don't edit JSON in ANSI editors |
 | Web shows "Could not load circuits" | API not on `:8000`, or set `NEXT_PUBLIC_ECORACE_API_URL` in `.env.local` + restart `npm run dev` |
-| Solve feels slow | expected: sync budget ≈ `SOLVER_TIMEOUT_SECONDS`; lower `budget_s` per request for faster, slightly worse routes. Calendar knobs (esp. monthly minimum) roughly triple first-solution time vs the bare model |
+| Solve feels slow | most runs finish in seconds; hard scenarios may use the whole `SOLVER_TIMEOUT_SECONDS` budget. Lower `budget_s` per request for a faster, possibly longer route |
 | Status `feasible_timeout` | a validator-clean calendar was found, but optimality was not proven. A savings figure is shown only when the baseline meets the same constraints |
 | A result is missing after closing the browser tab | Results are kept in session storage; download the result JSON to retain it |
 | `SOLVER_OVERLOADED` | wait for the `Retry-After` interval; concurrent solves are limited per process |
@@ -103,8 +98,8 @@ The dev servers bind localhost-only settings by default. If you open the
 app via your PC's LAN IP, two things must point at that IP instead:
 
 ```powershell
-# Terminal 1 — API: LAN origins are auto-allowlisted (see log line
-# "CORS origins: ..."); just bind all interfaces
+# Terminal 1 — API: private-network origins on ports 3000 and 3100 are
+# allowed by default; just bind all interfaces
 $env:PYTHONPATH = 'backend/src'
 python -m uvicorn ecorace.interface.http.app:app --port 8000 --host 0.0.0.0
 ```
@@ -121,8 +116,4 @@ with your PC's LAN IP if it differs. Symptoms if skipped: `OPTIONS … 400`
 in the API log (CORS preflight rejected) and failed `fetch` calls in the
 phone browser (its `localhost` is itself, not your PC).
 
-## 7. What to read next
-
-- `docs/PHASE2_GATE.md` — endpoint + error-code reference
-- `docs/FORMULATION.md` — the frozen optimization model (+ measured solver notes)
-- `ecorace-planner-docs/` — full product spec, start at `01_PRD.md`
+More guides are listed in the [README](README.md#documentation).

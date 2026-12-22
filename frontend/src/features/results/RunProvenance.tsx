@@ -20,9 +20,6 @@ export function RunProvenance({ run }: { run: RunPayload }) {
     ["Seed", String(run.solver.seed)],
     ["Execution time", `${(run.solver.runtime_ms / 1000).toFixed(1)}s`],
     ["Solution source", run.solver.origin],
-    ["Travel tradeoff", run.provenance?.quality_selection
-      ? `${run.provenance.quality_selection.selected_extra_distance_pct}% beyond the shortest validated candidate to favor fewer region re-entries and long hops`
-      : "not recorded"],
     ["Optimality", run.solver.optimality_proven ? "proven optimal" : "best found (not proven)"],
     ["Stored in", "browser session (this tab only)"],
   ];

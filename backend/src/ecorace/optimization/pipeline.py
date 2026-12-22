@@ -118,11 +118,6 @@ def _baseline_calendar(
     return cal, km, "ok"
 
 
-def _baseline_km(problem: OptimizationProblem) -> tuple[float | None, str]:
-    _, km, status = _baseline_calendar(problem)
-    return km, status
-
-
 def optimize(
     problem: OptimizationProblem, config: SolverConfig = SolverConfig()
 ) -> OptimizationResult:
@@ -155,9 +150,8 @@ def optimize(
     o_cal, o_meta, last_meta = None, None, None
     attempts: list[dict] = []
     best_km = float("inf")
-    # Deterministic portfolio: CP-SAT solution quality is not monotone in the
-    # time limit (measured P1: 30s runs worse than 5s at same seed), so run the
-    # fixed seed schedule and keep the best validator-clean calendar.
+    # Run the fixed seed schedule, keep the best validator-clean calendar, and
+    # stop as soon as one attempt proves its answer.
     for idx, s in enumerate(config.seeds or tuple(config.seed + i for i in range(3))):
         remaining = (
             config.deadline_monotonic - time.monotonic()
@@ -206,6 +200,10 @@ def optimize(
                 **meta_s.diagnostics,
             }
         )
+        if meta_s.status == SolveStatus.INFEASIBLE or (
+            valid and meta_s.status == SolveStatus.FEASIBLE_OPTIMAL
+        ):
+            break
     if o_meta is None:
         o_meta = last_meta or SolverMetadata(
             solver_name="ortools",
@@ -230,8 +228,8 @@ def optimize(
         },
     }
 
-    # Select among validated candidates within 2% of the shortest route using
-    # region re-entries, long hops, and longest hop as operational tie-breakers.
+    # Select the shortest validated candidate. Region re-entries, long hops, and
+    # longest hop only break ties.
     # A validator-clean baseline also caps the selected distance so a fair
     # baseline comparison never regresses. A dirty baseline is excluded.
     candidates: list[tuple[Calendar, SolverMetadata, SolveStatus, str, float]] = []
@@ -263,32 +261,23 @@ def optimize(
             if o_meta.status == SolveStatus.FEASIBLE_TIMEOUT
             else SolveStatus.FEASIBLE
         )
-        candidates.append((o_cal, o_meta, o_status, "ortools", o_km))
+        # First, so a tie keeps the calendar that carries the optimality proof.
+        candidates.insert(0, (o_cal, o_meta, o_status, "ortools", o_km))
 
     if candidates:
-        shortest_km = min(
-            [candidate[4] for candidate in candidates]
-            + ([h_meta.shortest_candidate_km] if h_meta is not None and h_meta.shortest_candidate_km is not None else [])
-        )
         eligible = [
             candidate for candidate in candidates
-            if candidate[4] <= shortest_km * 1.02
-            and (baseline_status != "ok" or baseline_km is None or candidate[4] <= baseline_km + 1e-6)
+            if baseline_status != "ok" or baseline_km is None or candidate[4] <= baseline_km + 1e-6
         ]
-        def practical_rank(candidate):
+        def rank(candidate):
             measures = route_quality(race_order(candidate[0]), problem.circuits)
             return (
+                round(candidate[4], 1),  # CP-SAT prices legs in whole meters
                 measures["region_backtracks"],
                 measures["hops_over_5000_km"],
                 measures["longest_hop_km"],
-                candidate[4],
             )
-        cal, meta, status, origin, selected_km = min(eligible, key=practical_rank)
-        diagnostics["quality_selection"] = {
-            "shortest_candidate_km": round(shortest_km, 2),
-            "selected_extra_distance_pct": round((selected_km / shortest_km - 1) * 100, 2),
-            **route_quality(race_order(cal), problem.circuits),
-        }
+        cal, meta, status, origin, _ = min(eligible, key=rank)
         diagnostics["solver_disagreement"] = any(
             a["status"] == SolveStatus.INFEASIBLE.value for a in attempts
         )

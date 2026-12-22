@@ -15,7 +15,7 @@ function reportRun(): RunPayload {
         saturday: "2026-03-07", sunday: "2026-03-08", circuit_id: "circuit_1",
         circuit_name: "Test Circuit", latitude: 10, longitude: 20,
       }],
-      breaks: [], weekend_count: 40, race_count: 1, break_count: 39, max_streak: 1,
+      breaks: ["2026-03-13", "2026-03-20"], weekend_count: 40, race_count: 1, break_count: 39, max_streak: 1,
     },
     segments: [],
     metrics: { total_distance_km: 0, baseline_distance_km: null, saving_km: null, baseline_status: "unavailable" },
@@ -55,13 +55,17 @@ describe("PDF report", () => {
       requested_budget_s: 5,
       seed_schedule: [1],
       attempts: [],
-      quality_selection: null,
       total_runtime_ms: 1,
     };
     const markup = renderToStaticMarkup(createElement(RunReport, { run }));
 
     expect(markup).toContain("Active constraints passed</span><strong>4 / 4</strong>");
     expect(markup.match(/NOT APPLICABLE/g)).toHaveLength(2);
+    // Race-free weekends are not a summer break.
+    expect(markup).toContain("Summer break</dt><dd>None</dd>");
+    run.provenance.scenario.summer_break_start = 22;
+    run.provenance.scenario.summer_break_end = 24;
+    expect(renderToStaticMarkup(createElement(RunReport, { run }))).toContain("Summer break</dt><dd>3 weekends</dd>");
     expect(markup).toContain("Weather data is a synthetic demonstration fixture.");
   });
 });

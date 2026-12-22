@@ -31,4 +31,11 @@ describe("api-client contract", () => {
     expect(err).toBeInstanceOf(EcoRaceApiError);
     expect((err as EcoRaceApiError).code).toBe("INSUFFICIENT_CIRCUITS");
   });
+
+  it("reports a rate limit at once instead of waiting silently", async () => {
+    const mock = mockFetchOnce(429, { error: { code: "RATE_LIMITED", message: "Request quota exceeded.", details: [] } });
+    const err = await api.createRun({ race_count: 20, circuit_ids: ["a"], season_year: 2026 }).catch((e) => e);
+    expect((err as EcoRaceApiError).code).toBe("RATE_LIMITED");
+    expect(mock).toHaveBeenCalledTimes(1);
+  });
 });

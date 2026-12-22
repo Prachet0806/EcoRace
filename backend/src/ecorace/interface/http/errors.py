@@ -32,10 +32,12 @@ async def app_error_handler(_: Request, exc: AppError) -> JSONResponse:
 
 
 async def validation_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
+    # Leave out the rejected input: a NaN in it cannot be written as JSON.
+    details = [{key: e[key] for key in ("type", "loc", "msg")} for e in exc.errors()]
     return JSONResponse(
         status_code=422,
         content=envelope(
-            "INVALID_REQUEST", "Request failed schema validation.", exc.errors()
+            "INVALID_REQUEST", "Request failed schema validation.", details
         ),
     )
 

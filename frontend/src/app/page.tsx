@@ -29,7 +29,7 @@ import { isValidRunPayload, saveRun } from "@/lib/recent-runs";
 import { MAX_RACES, MIN_RACES, selectionError, useScenarioStore } from "@/lib/scenario-store";
 
 // Builder workstation v2.1: header → status → workspace → geography →
-// rules → command. Two-pane selection invariant unchanged (09 §4).
+// rules → command. Two-pane selection invariant unchanged.
 // Calendar source: custom manual build, or the official 2026 venue-set
 // preset (membership only — dates/order are optimizer outputs).
 export default function EcoRacePage() {
@@ -42,7 +42,6 @@ export default function EcoRacePage() {
     calendarSource,
     maxConsecutive,
     summerBreak,
-    pinEnd,
     status,
     errorCode,
     errorMessage,
@@ -53,7 +52,6 @@ export default function EcoRacePage() {
     setCalendarSource,
     setMaxConsecutive,
     setSummerBreak,
-    setPinEnd,
     setOptimizing,
     setError,
     setDone,
@@ -127,7 +125,6 @@ export default function EcoRacePage() {
         max_consecutive: maxConsecutive,
         summer_break_start: summerBreak?.start ?? null,
         summer_break_end: summerBreak?.end ?? null,
-        pin_end_to_dec_week1: pinEnd,
       };
 
       try {
@@ -147,7 +144,7 @@ export default function EcoRacePage() {
         }
 
         setOptimizationPhase("complete");
-        setDone(result.run_id, result);
+        setDone(result);
         router.push(`/results/${result.run_id}`);
       } catch (e: unknown) {
         setOptimizationPhase("error");
@@ -155,7 +152,7 @@ export default function EcoRacePage() {
           setError(
             e.code,
             e.code === "SCENARIO_INFEASIBLE"
-              ? `${e.message} Try a wider summer-break window, a higher consecutive-race limit, or unpin the finale.`
+              ? `${e.message} Try a shorter summer break or a higher consecutive-race limit.`
               : e.message,
           );
         } else {
@@ -163,7 +160,7 @@ export default function EcoRacePage() {
         }
       }
     },
-    [seasonYear, maxConsecutive, summerBreak, pinEnd, router, setDone, setError, setOptimizing],
+    [seasonYear, maxConsecutive, summerBreak, router, setDone, setError, setOptimizing],
   );
 
   const onSourceChange = useCallback(
@@ -277,12 +274,10 @@ export default function EcoRacePage() {
           sourceLocked={sourceLocked}
           maxConsecutive={maxConsecutive}
           summerBreak={summerBreak}
-          pinEnd={pinEnd}
           weekends={weekends}
           onRaceCount={setRaceCount}
           onMaxConsecutive={setMaxConsecutive}
           onSummerBreak={setSummerBreak}
-          onPinEnd={setPinEnd}
         />
 
         {/* Section 03: Optimization */}
@@ -319,8 +314,7 @@ export default function EcoRacePage() {
                     </h4>
                     <ul className="space-y-1.5 text-xs text-mute list-disc list-inside">
                       <li>Increase the maximum consecutive-race limit to allow denser clusters.</li>
-                      <li>Widen or adjust the summer-break window.</li>
-                      <li>Unpin the season finale to give the scheduler flexibility in December.</li>
+                      <li>Shorten the summer break.</li>
                       <li>Review the selected circuit set.</li>
                     </ul>
                   </div>
@@ -350,7 +344,6 @@ export default function EcoRacePage() {
               seasonYear={seasonYear}
               maxConsecutive={maxConsecutive}
               summerBreak={summerBreak}
-              pinEnd={pinEnd}
               onOptimize={onOptimize}
             />
           </>

@@ -17,18 +17,13 @@ export class EcoRaceApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit, retry = 0): Promise<T> {
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, {
     ...init,
     headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
   });
   const body = (await res.json()) as T | ApiError;
   if (!res.ok) {
-    if (res.status === 429 && retry < 3) {
-      const retryAfter = parseInt(res.headers.get("Retry-After") || "2", 10);
-      await new Promise((r) => setTimeout(r, retryAfter * 1000 * (retry + 1)));
-      return request(path, init, retry + 1);
-    }
     if (body && typeof body === "object" && "error" in body) throw new EcoRaceApiError(body as ApiError, res.status);
     throw new Error(`EcoRace API ${res.status} on ${path}`);
   }
@@ -51,7 +46,6 @@ export const api = {
     max_consecutive?: number;
     summer_break_start?: number | null;
     summer_break_end?: number | null;
-    pin_end_to_dec_week1?: boolean;
   }) =>
     request<RunPayload>("/api/v1/optimization/runs", {
       method: "POST", body: JSON.stringify(body),

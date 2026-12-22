@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { firstAugustWeeks } from "@/features/builder/useSeasonWeekends";
 import { SectionLabel } from "@/features/shared/SectionLabel";
 import {
   MAX_RACES,
@@ -17,12 +18,10 @@ interface Props {
   sourceLocked: boolean;
   maxConsecutive: number;
   summerBreak: SummerBreak | null | undefined;
-  pinEnd: boolean;
   weekends: SeasonWeekend[];
   onRaceCount: (n: number) => void;
   onMaxConsecutive: (n: number) => void;
   onSummerBreak: (b: SummerBreak | null) => void;
-  onPinEnd: (v: boolean) => void;
 }
 
 function fmtDay(iso: string): string {
@@ -47,12 +46,10 @@ export function CalendarRules({
   sourceLocked,
   maxConsecutive,
   summerBreak,
-  pinEnd,
   weekends,
   onRaceCount,
   onMaxConsecutive,
   onSummerBreak,
-  onPinEnd,
 }: Props) {
   const [fixedRulesOpen, setFixedRulesOpen] = useState(false);
 
@@ -160,95 +157,72 @@ export function CalendarRules({
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
-          {/* Summer break subsection */}
-          <div className="rounded-lg border border-hairline/80 bg-base/50 p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="font-display text-sm font-medium text-ink">Summer break</h4>
-                <p className="text-xs text-mute">Reserve a mandatory quiet period without any races.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => onSummerBreak(summerBreak ? null : { start: 19, end: 21 })}
-                aria-pressed={Boolean(summerBreak)}
-                className={`min-h-9 min-w-16 rounded-lg border px-3 font-tel text-xs font-medium transition-colors ${
-                  summerBreak
-                    ? "border-pass/50 bg-pass/15 text-pass"
-                    : "border-hairline text-mute hover:bg-lift hover:text-ink"
-                }`}
-              >
-                {summerBreak ? "On" : "Off"}
-              </button>
+        {/* Summer break subsection */}
+        <div className="rounded-lg border border-hairline/80 bg-base/50 p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h4 className="font-display text-sm font-medium text-ink">Summer break</h4>
+              <p className="text-xs text-mute">Reserve a mandatory quiet period without any races.</p>
             </div>
+            <button
+              type="button"
+              onClick={() => onSummerBreak(summerBreak ? null : firstAugustWeeks(weekends))}
+              aria-pressed={Boolean(summerBreak)}
+              className={`min-h-9 min-w-16 rounded-lg border px-3 font-tel text-xs font-medium transition-colors ${
+                summerBreak
+                  ? "border-pass/50 bg-pass/15 text-pass"
+                  : "border-hairline text-mute hover:bg-lift hover:text-ink"
+              }`}
+            >
+              {summerBreak ? "On" : "Off"}
+            </button>
+          </div>
 
-            {summerBreak && (
-              <div className="mt-4 space-y-3 pt-3 border-t border-hairline/60">
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block font-tel text-[11px] text-mute mb-1">Start weekend</label>
-                    <select
-                      value={summerBreak.start}
-                      onChange={(e) =>
-                        onSummerBreak({ ...summerBreak, start: Number(e.target.value) })
-                      }
-                      aria-label="Summer break start weekend"
-                      className="w-full rounded-lg border border-hairline bg-card px-2 py-1.5 font-tel text-xs text-ink"
-                    >
-                      {weekends.map((w, i) => (
-                        <option key={w.id} value={i}>
-                          {fmtWeekend(w, i)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block font-tel text-[11px] text-mute mb-1">End weekend</label>
-                    <select
-                      value={summerBreak.end}
-                      onChange={(e) =>
-                        onSummerBreak({ ...summerBreak, end: Number(e.target.value) })
-                      }
-                      aria-label="Summer break end weekend"
-                      className="w-full rounded-lg border border-hairline bg-card px-2 py-1.5 font-tel text-xs text-ink"
-                    >
-                      {weekends.map((w, i) => (
-                        <option key={w.id} value={i}>
-                          {fmtWeekend(w, i)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+          {summerBreak && (
+            <div className="mt-4 space-y-3 pt-3 border-t border-hairline/60">
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block font-tel text-[11px] text-mute mb-1">Start weekend</label>
+                  <select
+                    value={summerBreak.start}
+                    onChange={(e) =>
+                      onSummerBreak({ ...summerBreak, start: Number(e.target.value) })
+                    }
+                    aria-label="Summer break start weekend"
+                    className="w-full rounded-lg border border-hairline bg-card px-2 py-1.5 font-tel text-xs text-ink"
+                  >
+                    {weekends.map((w, i) => (
+                      <option key={w.id} value={i}>
+                        {fmtWeekend(w, i)}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-                {breakLabel && (
-                  <p className="font-tel text-xs text-mute" aria-live="polite">
-                    Reserved break: <span className="text-ink">{breakLabel}</span>
-                  </p>
-                )}
+                <div>
+                  <label className="block font-tel text-[11px] text-mute mb-1">End weekend</label>
+                  <select
+                    value={summerBreak.end}
+                    onChange={(e) =>
+                      onSummerBreak({ ...summerBreak, end: Number(e.target.value) })
+                    }
+                    aria-label="Summer break end weekend"
+                    className="w-full rounded-lg border border-hairline bg-card px-2 py-1.5 font-tel text-xs text-ink"
+                  >
+                    {weekends.map((w, i) => (
+                      <option key={w.id} value={i}>
+                        {fmtWeekend(w, i)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-            )}
-          </div>
-
-          {/* Pin season finale subsection */}
-          <div className="rounded-lg border border-hairline/80 bg-base/50 p-4">
-            <label className="flex cursor-pointer items-start justify-between gap-3">
-              <div>
-                <h4 className="font-display text-sm font-medium text-ink">Pin season finale</h4>
-                <p className="text-xs text-mute mt-0.5">Require the final championship round on the last planning weekend.</p>
-              </div>
-              <input
-                type="checkbox"
-                checked={pinEnd}
-                onChange={(e) => onPinEnd(e.target.checked)}
-                aria-label={`Pin finale to final planning weekend${weekends.length > 0 ? ` (${fmtDay(weekends[weekends.length - 1].friday)})` : ""}`}
-                className="mt-1 h-5 w-5 shrink-0 cursor-pointer rounded border border-hairline accent-rosso focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rosso"
-              />
-            </label>
-            <p className="mt-3 text-xs leading-relaxed text-mute">
-              Enforces scheduling the season finale strictly on the final planning weekend
-              {weekends.length > 0 ? ` (${fmtDay(weekends[weekends.length - 1].friday)})` : ""}, mirroring traditional calendar closers.
-            </p>
-          </div>
+              {breakLabel && (
+                <p className="font-tel text-xs text-mute" aria-live="polite">
+                  Reserved break: <span className="text-ink">{breakLabel}</span>
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

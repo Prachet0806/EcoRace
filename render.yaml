@@ -34,6 +34,10 @@ services:
         value: "5"
       - key: SOLVER_CIRCUIT_BREAKER_COOLDOWN_S
         value: "60"
+      # Render serves traffic through Cloudflare, which overwrites this header,
+      # so rate limits count real visitors and nobody can fake an address.
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
       - key: RATE_LIMIT_RUNS
         value: "10/minute"
       - key: RATE_LIMIT_HEALTH

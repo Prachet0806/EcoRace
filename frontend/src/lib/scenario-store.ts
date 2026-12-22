@@ -6,7 +6,7 @@ import type { OptimizeStatus, RunPayload } from "./types";
 
 // ADR-FE-003: single source of truth for the scenario draft.
 // Available/selected track lists are DERIVED from canonical circuits +
-// selectedTrackIds — never stored as parallel arrays (09 §4).
+// selectedTrackIds — never stored as parallel arrays.
 export const MIN_RACES = 20;
 export const MAX_RACES = 24;
 export const MIN_STREAK = 2;
@@ -28,11 +28,9 @@ interface ScenarioState {
   calendarSource: CalendarSource;
   maxConsecutive: number;
   summerBreak: SummerBreak | null | undefined;
-  pinEnd: boolean;
   status: OptimizeStatus;
   errorCode: string | null;
   errorMessage: string | null;
-  lastRunId: string | null;
   // In-memory fallback for the immediate optimization result.
   // Guarantees results display even if sessionStorage fails, is blocked, or is full.
   immediateResult: RunPayload | null;
@@ -40,15 +38,12 @@ interface ScenarioState {
   clear: () => void;
   replaceSelection: (ids: string[]) => void;
   setRaceCount: (n: number) => void;
-  setSeasonYear: (y: number) => void;
   setCalendarSource: (s: CalendarSource) => void;
   setMaxConsecutive: (n: number) => void;
   setSummerBreak: (b: SummerBreak | null) => void;
-  setPinEnd: (v: boolean) => void;
   setOptimizing: () => void;
   setError: (code: string, message: string) => void;
-  setDone: (runId: string, result?: RunPayload) => void;
-  resetStatus: () => void;
+  setDone: (result: RunPayload) => void;
 }
 
 export function selectionError(selectedCount: number, raceCount: number): string | null {
@@ -66,11 +61,9 @@ export const useScenarioStore = create<ScenarioState>()(
       calendarSource: "custom" as CalendarSource,
       maxConsecutive: DEFAULT_STREAK_LIMIT,
       summerBreak: undefined as SummerBreak | null | undefined,
-      pinEnd: false,
       status: "idle",
       errorCode: null,
       errorMessage: null,
-      lastRunId: null,
       immediateResult: null,
       toggle: (id) =>
         set((s) => ({
@@ -99,15 +92,12 @@ export const useScenarioStore = create<ScenarioState>()(
         }
         return set({ summerBreak, status: "idle", errorCode: null, errorMessage: null });
       },
-      setPinEnd: (pinEnd) => set({ pinEnd, status: "idle", errorCode: null, errorMessage: null }),
       setRaceCount: (n) =>
         set({ raceCount: Math.min(MAX_RACES, Math.max(MIN_RACES, n)), status: "idle", errorCode: null, errorMessage: null }),
-      setSeasonYear: (y) => set({ seasonYear: y, status: "idle", errorCode: null, errorMessage: null }),
       setOptimizing: () => set({ status: "optimizing", errorCode: null, errorMessage: null }),
       setError: (code, message) => set({ status: "error", errorCode: code, errorMessage: message }),
-      setDone: (runId, result) => set({ status: "idle", lastRunId: runId, immediateResult: result ?? null }),
-      resetStatus: () => set({ status: "idle", errorCode: null, errorMessage: null }),
+      setDone: (result) => set({ status: "idle", immediateResult: result }),
     }),
-    { name: "ecorace-scenario", partialize: (s) => ({ selectedTrackIds: s.selectedTrackIds, raceCount: s.raceCount, seasonYear: s.seasonYear, calendarSource: s.calendarSource, maxConsecutive: s.maxConsecutive, summerBreak: s.summerBreak, pinEnd: s.pinEnd }) as ScenarioState },
+    { name: "ecorace-scenario", partialize: (s) => ({ selectedTrackIds: s.selectedTrackIds, raceCount: s.raceCount, seasonYear: s.seasonYear, calendarSource: s.calendarSource, maxConsecutive: s.maxConsecutive, summerBreak: s.summerBreak }) as ScenarioState },
   ),
 );

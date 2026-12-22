@@ -32,6 +32,16 @@ def test_out_of_range_budget_and_season_rejected():
     assert r.json()["error"]["code"] == "INVALID_REQUEST"
 
 
+def test_nan_budget_is_a_validation_error_not_a_crash():
+    r = client.post(
+        "/api/v1/optimization/runs",
+        content=b'{"race_count": 20, "circuit_ids": ["monza"], "budget_s": NaN}',
+        headers={"Content-Type": "application/json"},
+    )
+    assert r.status_code == 422
+    assert r.json()["error"]["code"] == "INVALID_REQUEST"
+
+
 def test_duplicate_and_unknown_on_runs_path():
     r = client.post(
         "/api/v1/optimization/runs",

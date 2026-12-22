@@ -1,10 +1,8 @@
-"""P1 benchmark (P0-09): solver wall-time / objective / gap for 20/22/24.
+"""P1 benchmark: solver wall-time / objective / gap for 20/22/24.
 
-Extends BENCHMARK_P0 shape numbers with OR-Tools results at fixed seed.
-Sets the practical time/quality target for the MVP sync API.
+Extends bench_p0.py with OR-Tools results at fixed seed.
 """
 
-import json
 import sys
 import time
 from pathlib import Path
@@ -57,18 +55,5 @@ def run_case(n: int, time_limit_s: float = 5.0, seed: int = 0) -> dict:
 
 if __name__ == "__main__":
     results = [run_case(n) for n in (20, 22, 24)]
-    out = ROOT / "docs" / "BENCHMARK_P1.json"
-    out.write_text(
-        json.dumps(
-            {
-                "phase": "P1-solver",
-                "config": {"time_limit_s": 5.0, "seeds": [0, 1, 2]},
-                "results": results,
-            },
-            indent=2,
-        )
-        + "\n"
-    )
     for r in results:
         print(r)
-    print(f"wrote {out}")

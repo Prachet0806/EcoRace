@@ -69,15 +69,6 @@ def create_run(
             body.budget_s if body.budget_s is not None else float(request.app.state.solver_budget_s),
             float(request.app.state.solver_budget_s),
         )
-        scenario = svc.create_scenario(
-            body.race_count,
-            body.circuit_ids,
-            body.season_year,
-            body.max_consecutive,
-            body.summer_break_start,
-            body.summer_break_end,
-            body.pin_end_to_dec_week1,
-        )
         try:
             result = svc.run_optimization(
                 body.race_count,
@@ -85,7 +76,6 @@ def create_run(
                 body.season_year,
                 budget,
                 body.seed,
-                scenario_id=scenario["scenario_id"],
                 max_consecutive=body.max_consecutive,
                 summer_break_start=body.summer_break_start,
                 summer_break_end=body.summer_break_end,
@@ -94,7 +84,8 @@ def create_run(
                 diagnostics_enabled=request.app.state.solver_diagnostics_enabled,
             )
         except svc.AppError as exc:
-            if exc.code in ("SOLVER_FAILURE", "SOLVER_TIMEOUT"):
+            # Not SOLVER_TIMEOUT: callers pick budget_s, so they could force it.
+            if exc.code == "SOLVER_FAILURE":
                 breaker.record_failure()
             raise
         except Exception:
@@ -102,8 +93,6 @@ def create_run(
             raise
         breaker.record_success()
         return result
-    except Exception:
-        raise
     finally:
         request.app.state.solver_slots.release()
 

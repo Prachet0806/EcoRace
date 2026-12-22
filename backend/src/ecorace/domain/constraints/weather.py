@@ -1,4 +1,4 @@
-"""Weather feasibility contract (P0-04). Domain sees only is_feasible()."""
+"""Weather feasibility contract. Domain sees only is_feasible()."""
 
 from __future__ import annotations
 

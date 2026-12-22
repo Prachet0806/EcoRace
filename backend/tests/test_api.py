@@ -7,7 +7,6 @@ result-retrieval endpoint. All assertions are made on the direct POST response.
 
 import uuid
 
-from ecorace.application import optimization_service as svc
 from ecorace.interface.http.app import create_app
 from fastapi.testclient import TestClient
 
@@ -70,28 +69,8 @@ def test_circuits_expose_venue_provenance():
 
 
 # ---------------------------------------------------------------------------
-# Scenario (in-memory, no persistence writes)
+# Scenario validation
 # ---------------------------------------------------------------------------
-
-
-def test_create_scenario_ok():
-    body = svc.create_scenario(
-        20,
-        IDS[:20],
-        2026,
-        max_consecutive=2,
-        summer_break_start=19,
-        summer_break_end=21,
-        pin_end_to_dec_week1=True,
-    )
-    assert body["scenario_id"].startswith("scn_")
-    assert body["weekend_count"] == 40
-    assert body["horizon"] == {"start": "2026-03-06", "end": "2026-12-04"}
-    assert body["max_consecutive"] == 2
-    assert body["summer_break_start"] == 19
-    assert body["summer_break_end"] == 21
-    assert body["pin_end_to_dec_week1"] is True
-    # Validate the returned dict directly; no stored row exists.
 
 
 def test_scenario_error_codes():
@@ -156,6 +135,7 @@ def test_run_happy_path_contract():
     """The POST response is the complete, self-contained result."""
     body = _run_once()
     assert body["run_id"].startswith("run_")
+    assert body["scenario_id"].startswith("scn_")
     assert body["status"] in ("feasible", "feasible_optimal", "feasible_timeout")
     cal = body["calendar"]
     assert cal["race_count"] == 20 and len(cal["races"]) == 20
@@ -336,6 +316,45 @@ def test_request_id_and_payload_limit():
 def test_cors_allows_configured_origin():
     r = client.get("/api/v1/health", headers={"Origin": "http://localhost:3000"})
     assert r.headers.get("access-control-allow-origin") == "http://localhost:3000"
+
+
+def test_error_replies_are_readable_by_the_browser(monkeypatch):
+    """413, 429 and crash replies keep the CORS header and the request id."""
+    monkeypatch.setenv("RATE_LIMIT_CIRCUITS", "1/minute")
+    tc = TestClient(
+        create_app(),
+        client=(f"cors-{uuid.uuid4()}", 1),
+        headers={"Origin": "http://localhost:3000"},
+    )
+
+    def crash(*args, **kwargs):
+        raise RuntimeError("injected")
+
+    monkeypatch.setattr(data_loader, "circuit_list_sorted", crash)
+    replies = [
+        tc.get("/api/v1/circuits"),
+        tc.get("/api/v1/circuits"),
+        tc.post("/api/v1/optimization/runs", content=b" " * 17000),
+    ]
+    assert [r.status_code for r in replies] == [500, 429, 413]
+    for r in replies:
+        assert r.headers["access-control-allow-origin"] == "http://localhost:3000"
+        assert r.json()["error"]["request_id"] == r.headers["x-request-id"] != ""
+
+
+def test_rate_limit_counts_visitors_behind_a_trusted_proxy(monkeypatch):
+    monkeypatch.setenv("RATE_LIMIT_CIRCUITS", "1/minute")
+    tc = TestClient(create_app(), client=(f"proxy-{uuid.uuid4()}", 1))
+    first, second = ({"CF-Connecting-IP": f"visitor-{uuid.uuid4()}"} for _ in range(2))
+
+    # Unset, the header is ignored: anyone could send it.
+    assert tc.get("/api/v1/circuits", headers=first).status_code == 200
+    assert tc.get("/api/v1/circuits", headers=second).status_code == 429
+
+    monkeypatch.setenv("CLIENT_IP_HEADER", "cf-connecting-ip")
+    assert tc.get("/api/v1/circuits", headers=first).status_code == 200
+    assert tc.get("/api/v1/circuits", headers=first).status_code == 429
+    assert tc.get("/api/v1/circuits", headers=second).status_code == 200
 
 
 # ---------------------------------------------------------------------------

@@ -148,14 +148,6 @@ export interface RunPayload {
       presearch_ms?: number | null;
       presolve_estimate_ms?: number | null;
     }>;
-    quality_selection?: {
-      shortest_candidate_km: number;
-      selected_extra_distance_pct: number;
-      longest_hop_km: number;
-      hops_over_5000_km: number;
-      region_changes: number;
-      region_backtracks: number;
-    } | null;
     total_runtime_ms: number;
     timing_ms?: Record<string, number>;
   } | null;

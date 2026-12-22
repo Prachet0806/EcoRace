@@ -1,6 +1,7 @@
 """P1 gate: solver correctness, determinism, timeout typing, validator independence."""
 
 import random
+import re
 import time
 from pathlib import Path
 
@@ -76,6 +77,39 @@ def test_pipeline_feasible_and_beats_baseline():
             )
             == ()
         )
+
+
+def test_solver_proves_a_shorter_route_than_the_heuristic():
+    # The heuristic stops at 44,523 km here; the proven best is 42,958 km.
+    ids = random.Random(5).sample(IDS, 24)
+    problem = build_problem(
+        Scenario(24, tuple(ids), 2026, summer_break_start=22, summer_break_end=24),
+        CIRCUITS, WEEKENDS, WEATHER, data_version="test",
+    )
+    res = optimize(problem, SolverConfig(time_limit_s=60, seed=0))
+    assert res.status == SolveStatus.FEASIBLE_OPTIMAL
+    assert res.solver.optimality_proven
+    assert abs(res.total_distance_km - 42958.2) < 0.5
+    assert len(res.diagnostics["attempts"]) == 1  # a proof ends the seed schedule
+
+
+def test_solver_proves_impossible_calendars():
+    problem = build_problem(
+        Scenario(
+            24, tuple(IDS[:24]), 2026, 2, summer_break_start=19, summer_break_end=24
+        ),
+        CIRCUITS, WEEKENDS, WEATHER, data_version="test",
+    )
+    res = optimize(problem, SolverConfig(time_limit_s=60, seed=0))
+    assert res.status == SolveStatus.INFEASIBLE
+
+
+def test_domain_stays_free_of_frameworks():
+    # README contract: the domain layer never imports HTTP or solver packages.
+    banned = re.compile(r"^\s*(?:from|import)\s+(?:fastapi|starlette|ortools)\b", re.M)
+    files = list((ROOT / "backend" / "src" / "ecorace" / "domain").rglob("*.py"))
+    assert files
+    assert [f.name for f in files if banned.search(f.read_text(encoding="utf-8"))] == []
 
 
 def test_baseline_status_flags_monthly_violation():
@@ -255,7 +289,8 @@ def test_operational_route_quality_regression():
         assert measures["longest_hop_km"] < 10000
 
 
-def test_regional_repair_removes_measured_reentry_with_bounded_distance():
+def test_shortest_route_wins_over_a_tidier_longer_one():
+    # A 1.5% longer calendar without region re-entries exists for this set.
     ids = random.Random(1).sample(IDS, 24)
     problem = build_problem(
         Scenario(race_count=24, circuit_ids=tuple(ids), season_year=2026),
@@ -265,10 +300,10 @@ def test_regional_repair_removes_measured_reentry_with_bounded_distance():
     assert output is not None
     calendar, _ = output
     assert SolutionValidator.validate(calendar, problem.scenario, WEEKENDS, WEATHER) == ()
-    measures = route_quality(pipeline.race_order(calendar), CIRCUITS)
-    assert measures["region_backtracks"] == 0
-    assert order_distance_km(pipeline.race_order(calendar), CIRCUITS) <= 43471.64 * 1.02
-    selected = optimize(problem, SolverConfig(time_limit_s=0, seed=0))
-    tradeoff = selected.diagnostics["quality_selection"]
-    assert tradeoff["region_backtracks"] == 0
-    assert 1.0 < tradeoff["selected_extra_distance_pct"] <= 2.0
+    heuristic_km = order_distance_km(pipeline.race_order(calendar), CIRCUITS)
+    assert heuristic_km <= 43471.7
+
+    selected = optimize(problem, SolverConfig(time_limit_s=60, seed=0))
+    assert selected.status == SolveStatus.FEASIBLE_OPTIMAL
+    assert selected.total_distance_km <= heuristic_km
+    assert abs(selected.total_distance_km - selected.solver.objective_km) < 0.1
