@@ -26,15 +26,20 @@ export function RunProvenance({ run }: { run: RunPayload }) {
   ];
   return (
     <section aria-label="Run information" className="rounded-xl border border-hairline bg-card p-4">
-      <h2 className="mb-3 font-display text-[16px] font-medium">Run information</h2>
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-1 font-tel text-sm sm:grid-cols-2">
-        {rows.map(([k, v]) => (
-          <div key={k} className="flex justify-between gap-2 border-b border-hairline py-1">
-            <dt className="text-mute">{k}</dt>
-            <dd className="truncate text-right">{v}</dd>
-          </div>
-        ))}
-      </dl>
+      <details>
+        <summary className="cursor-pointer">
+          <h2 className="inline font-display text-[16px] font-medium">Technical details</h2>
+          <span className="ml-2 text-sm text-mute">Run ID, data versions and solver settings</span>
+        </summary>
+        <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1 font-tel text-sm sm:grid-cols-2">
+          {rows.map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-2 border-b border-hairline py-1">
+              <dt className="text-mute">{k}</dt>
+              <dd className="truncate text-right">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
     </section>
   );
 }

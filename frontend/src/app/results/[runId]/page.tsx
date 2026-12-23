@@ -7,8 +7,10 @@ import { AppShell } from "@/components/layout/AppShell";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { useCircuits } from "@/features/circuits/useCircuits";
 import { ScenarioHeader } from "@/features/builder/ScenarioHeader";
+import { StatusBadge } from "@/features/shared/StatusBadge";
 import { CalendarTimeline } from "@/features/results/CalendarTimeline";
 import { ConstraintDiagnostics } from "@/features/results/ConstraintDiagnostics";
+import { resultLabel } from "@/features/results/constraintSummary";
 import { MetricsDashboard } from "@/features/results/MetricsDashboard";
 import { PlanComparison } from "@/features/results/PlanComparison";
 import { RunProvenance } from "@/features/results/RunProvenance";
@@ -114,20 +116,20 @@ export default function ResultsPage({ params }: { params: Promise<{ runId: strin
           }
           meta={
             <span className="font-tel text-xs text-mute">
-              {run.run_id} · season {run.season_year} · {run.calendar.race_count} races · {run.run_id === officialRun.run_id ? "official 2026 venue set, solved in advance" : "this browser session"}
+              {run.calendar.race_count} races · {run.run_id === officialRun.run_id ? "official 2026 venues, solved in advance" : "saved in this tab only"}
             </span>
           }
           badge={
-            <span className="rounded-md border border-hairline px-3 py-1 font-tel text-xs text-mute">
-              {run.status === "feasible_timeout" ? "Feasible · time limit reached" : run.status === "feasible" ? "Feasible" : run.status.replaceAll("_", " ")}
-            </span>
+            <StatusBadge tone={run.solver.optimality_proven ? "ready" : "warn"}>{resultLabel(run)}</StatusBadge>
           }
         />
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-2xl text-sm text-mute">
-            This route minimizes estimated great-circle travel distance while meeting the listed calendar and weather constraints.
-            The longest legs and region changes below help judge its practical travel pattern.
+            {run.solver.optimality_proven
+              ? "No other calendar with these circuits and rules has a shorter route."
+              : "This calendar follows every rule, but a shorter route may exist."}
+            {" "}Distances are straight-line estimates between circuits.
           </p>
           <div className="flex shrink-0 items-start gap-2">
             {share && (

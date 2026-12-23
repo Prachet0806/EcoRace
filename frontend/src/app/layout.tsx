@@ -3,8 +3,8 @@ import "./globals.css";
 import { display, tel } from "@/lib/fonts";
 
 export const metadata: Metadata = {
-  title: "EcoRace Planner",
-  description: "Decision-support platform for optimizing the F1 calendar.",
+  title: { default: "EcoRace Planner: find the shortest race calendar", template: "%s · EcoRace Planner" },
+  description: "Pick 20–24 circuits and get a race calendar with the shortest travel route.",
 };
 
 export const viewport: Viewport = {

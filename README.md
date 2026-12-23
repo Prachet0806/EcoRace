@@ -32,7 +32,7 @@ flowchart LR
 Select tracks → Configure calendar → Optimize → Inspect result
 ```
 
-1. **Builder** (`/`): two-pane track selector, race count 20–24, fixed 2026 season.
+1. **Builder** (`/`): two-pane track selector, 20–24 circuits (one race each), fixed 2026 season.
 2. **Optimizer** (FastAPI): a heuristic plus an exact CP-SAT model minimizing total travel
    distance subject to one-race-per-weekend, max 3 consecutive races + break,
    synthetic weather-policy feasibility, and circuit uniqueness.

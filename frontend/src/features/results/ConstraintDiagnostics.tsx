@@ -4,21 +4,21 @@ import type { RunPayload } from "@/lib/types";
 import { constraintReportState } from "@/features/results/constraintSummary";
 
 const LABELS: Record<string, string> = {
-  weather: "Synthetic weather policy feasibility",
+  weather: "Weather windows (demo data)",
   max_consecutive: "Consecutive-race limit",
   summer_break: "Summer break",
   monthly_minimum: "Monthly coverage",
-  dec_end_pin: "Final planning weekend pin",
-  race_count_unique: "Race count & uniqueness",
+  dec_end_pin: "Finale on the last weekend",
+  race_count_unique: "One race per circuit",
 };
 
 function detailFor(name: string, run: RunPayload, state: ReturnType<typeof constraintReportState>): string {
   const n = run.calendar.race_count;
   switch (name) {
     case "weather":
-      return `${n} / ${n} assignments feasible`;
+      return `${n} / ${n} races in an allowed weekend`;
     case "max_consecutive":
-      return `Maximum observed streak: ${run.calendar.max_streak}`;
+      return `Longest run: ${run.calendar.max_streak} races in a row`;
     case "summer_break":
       if (state === "NOT APPLICABLE") return "Not configured for this run";
       if (state === "NOT RECORDED") return "Scenario setting not recorded";
@@ -39,7 +39,7 @@ function detailFor(name: string, run: RunPayload, state: ReturnType<typeof const
 export function ConstraintDiagnostics({ run }: { run: RunPayload }) {
   return (
     <section aria-label="Constraint diagnostics" className="rounded-xl border border-hairline bg-card p-4">
-      <h2 className="mb-3 font-display text-[16px] font-medium">Constraint check</h2>
+      <h2 className="mb-3 font-display text-[16px] font-medium">Rules check</h2>
       <ul className="space-y-2 text-sm">
         {run.constraints.map((c) => {
           const state = constraintReportState(c, run);

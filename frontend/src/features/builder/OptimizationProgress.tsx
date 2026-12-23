@@ -13,26 +13,29 @@ interface Props {
   elapsedSeconds: number;
 }
 
+// Free hosting stops an idle API; most runs on an awake one finish sooner.
+const SLOW_AFTER_SECONDS = 8;
+
 const STAGES = [
   {
     id: "preparing",
     title: "1. Preparing scenario",
-    description: "Request accepted and configuration submitted.",
+    description: "Your circuits and rules were sent.",
   },
   {
     id: "optimizing",
     title: "2. Optimizing calendar",
-    description: "The optimization request is being processed. Solver progress is not streamed.",
+    description: "Searching for the shortest valid route.",
   },
   {
     id: "validating",
-    title: "3. Verifying response",
-    description: "Confirming the response contains a usable run ID.",
+    title: "3. Checking result",
+    description: "Making sure the calendar is complete.",
   },
   {
     id: "complete",
     title: "4. Complete",
-    description: "Your calendar will be displayed when the response is received and accepted.",
+    description: "Your calendar opens on its own.",
   },
 ];
 
@@ -125,10 +128,12 @@ export function OptimizationProgress({ phase, elapsedSeconds }: Props) {
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-hairline/80 bg-base/50 p-4">
         <div>
           <span className="font-tel text-[11px] uppercase tracking-wider text-mute block">Elapsed time</span>
-          <span className="font-tel text-2xl font-medium tabular-nums text-ink">{fmtTime(elapsedSeconds)}</span>
+          <span aria-live="off" className="font-tel text-2xl font-medium tabular-nums text-ink">{fmtTime(elapsedSeconds)}</span>
         </div>
-        <p className="font-tel text-xs text-mute text-right max-w-xs">
-          Please keep this page open while your calendar is being generated.
+        <p className="font-tel text-xs text-mute max-w-xs sm:text-right">
+          {elapsedSeconds >= SLOW_AFTER_SECONDS
+            ? "Taking longer than usual. The server may be waking up, which can take about a minute. Please keep this page open."
+            : "Please keep this page open."}
         </p>
       </div>
     </section>

@@ -41,7 +41,6 @@ export default function EcoRacePage() {
   const { circuits } = useCircuits();
   const {
     selectedTrackIds,
-    raceCount,
     seasonYear,
     calendarSource,
     maxConsecutive,
@@ -53,7 +52,6 @@ export default function EcoRacePage() {
     clear,
     replaceSelection,
     loadScenario,
-    setRaceCount,
     setCalendarSource,
     setMaxConsecutive,
     setSummerBreak,
@@ -131,15 +129,21 @@ export default function EcoRacePage() {
     if (august) setSummerBreak(august);
   }, [scenarioHydrated, weekends, summerBreak, setSummerBreak]);
 
-  const invalid = selectionError(selectedTrackIds.length, raceCount);
+  const invalid = selectionError(selectedTrackIds.length);
   const running = status === "optimizing";
-  const sourceLocked = calendarSource === "official-2026-venues";
   const selected = useMemo(
     () => selectedTrackIds.map((id) => circuits.find((c) => c.id === id)).filter((c) => c !== undefined),
     [circuits, selectedTrackIds],
   );
 
-  // Manual edits return an official preset to a custom draft.
+  // The run bar can be used from anywhere on the page, so bring the progress
+  // or the error into view.
+  const outcomeRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (status === "optimizing" || status === "error") outcomeRef.current?.scrollIntoView();
+  }, [status]);
+
+  // Editing the official preset turns it into a custom draft.
   const onToggle = useCallback(
     (id: string) => {
       if (calendarSource === "official-2026-venues") setCalendarSource("custom");
@@ -153,9 +157,9 @@ export default function EcoRacePage() {
   }, [setCalendarSource, clear]);
 
   const runOptimization = useCallback(
-    async (circuitIds: string[], count: number) => {
+    async (circuitIds: string[]) => {
       const body = {
-        race_count: count,
+        race_count: circuitIds.length,
         circuit_ids: circuitIds,
         season_year: seasonYear,
         max_consecutive: maxConsecutive,
@@ -182,7 +186,9 @@ export default function EcoRacePage() {
         setOptimizationPhase("validating");
         // Verify basic result structure before navigation
         if (!isValidRunPayload(result)) {
-          throw new Error("Returned optimization result was incomplete or malformed.");
+          setOptimizationPhase("error");
+          setError("INVALID_RESULT", "The server sent back an incomplete result. Please try again.");
+          return;
         }
 
         try {
@@ -204,7 +210,7 @@ export default function EcoRacePage() {
               : e.message,
           );
         } else {
-          setError("REQUEST_FAILED", e instanceof Error ? e.message : "Optimization request failed.");
+          setError("REQUEST_FAILED", "Something went wrong with this run. Please try again.");
         }
       }
     },
@@ -216,7 +222,7 @@ export default function EcoRacePage() {
       if (source === "official-2026-venues") {
         if (calendarSource === "official-2026-venues") return;
         // Preset-load only: the 24-race set fills the left pane in order
-        // (right pane empties); the user runs the optimization themselves.
+        // in race order; the user runs the optimization themselves.
         // Fail loudly if the bundled catalog does not contain a valid preset.
         if (officialIds.length < MIN_RACES || officialIds.length > MAX_RACES) {
           setError(
@@ -226,37 +232,31 @@ export default function EcoRacePage() {
           return;
         }
         replaceSelection(officialIds);
-        setRaceCount(officialIds.length);
-        setCalendarSource(source);
-      } else {
-        // Returning to Custom starts a fresh draft at the standard target.
-        clear();
-        setRaceCount(MIN_RACES);
-        setCalendarSource(source);
       }
+      // Switching to Custom keeps the circuits; Clear empties them.
+      setCalendarSource(source);
     },
-    [calendarSource, officialIds, replaceSelection, setRaceCount, setCalendarSource, setError, clear],
+    [calendarSource, officialIds, replaceSelection, setCalendarSource, setError],
   );
 
   const onOptimize = useCallback(async () => {
     if (invalid || running) return;
-    await runOptimization(selectedTrackIds, raceCount);
-  }, [invalid, running, runOptimization, selectedTrackIds, raceCount]);
+    await runOptimization(selectedTrackIds);
+  }, [invalid, running, runOptimization, selectedTrackIds]);
 
   return (
     <AppShell>
       <PageContainer>
         <ScenarioHeader
           centered
-          kicker={`${seasonYear} SEASON · DRAFT`}
+          kicker={`${seasonYear} SEASON`}
           title="Build your race calendar"
           description="Design your season. Balance the grid. Optimize every weekend."
           meta={
             <div className="flex flex-wrap items-center justify-center gap-3 font-tel text-xs">
-              <span className="font-semibold text-rosso-ink">{raceCount} races</span>
-              <span className="text-mute">{seasonYear} season</span>
+              <span className="font-semibold text-rosso-ink">20–24 races</span>
               <span className="text-mute">40 planning weekends</span>
-              <span className="text-mute">{sourceLocked ? "Official preset" : "Custom draft"}</span>
+              <span className="text-mute">{calendarSource === "official-2026-venues" ? "Official 2026 venues" : "Custom calendar"}</span>
             </div>
           }
           badge={
@@ -302,7 +302,7 @@ export default function EcoRacePage() {
           description="Select the circuits that will define your season."
         />
 
-        <SelectionStatus selectedCount={selectedTrackIds.length} raceCount={raceCount} />
+        <SelectionStatus selectedCount={selectedTrackIds.length} />
 
         <CalendarSourceSelector
           source={calendarSource}
@@ -314,7 +314,6 @@ export default function EcoRacePage() {
           circuits={circuits}
           selectedIds={selectedTrackIds}
           seasonYear={seasonYear}
-          locked={sourceLocked}
           onToggle={onToggle}
           onClear={onClear}
         />
@@ -346,13 +345,9 @@ export default function EcoRacePage() {
         />
 
         <CalendarRules
-          raceCount={raceCount}
-          seasonYear={seasonYear}
-          sourceLocked={sourceLocked}
           maxConsecutive={maxConsecutive}
           summerBreak={summerBreak}
           weekends={weekends}
-          onRaceCount={setRaceCount}
           onMaxConsecutive={setMaxConsecutive}
           onSummerBreak={setSummerBreak}
         />
@@ -367,6 +362,7 @@ export default function EcoRacePage() {
         )}
 
         {/* Optimization running state vs idle command panel */}
+        <div ref={outcomeRef} className="scroll-mt-4" />
         {running ? (
           <OptimizationProgress phase={optimizationPhase} elapsedSeconds={elapsedSeconds} />
         ) : (
@@ -380,7 +376,7 @@ export default function EcoRacePage() {
                   <span className="font-tel text-xs text-mute">{errorCode}</span>
                 </div>
                 <h3 className="font-display text-xl font-medium text-ink mt-2">
-                  We couldn't generate your calendar
+                  We couldn't build your calendar
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-mute">{errorMessage}</p>
 
@@ -407,16 +403,14 @@ export default function EcoRacePage() {
                     Try again with current settings
                   </button>
                   <p className="font-tel text-xs text-mute">
-                    Your scenario configuration is fully preserved.
+                    Your circuits and settings are kept.
                   </p>
                 </div>
               </div>
             )}
 
             <OptimizationCommand
-              disabled={invalid !== null}
               disabledReason={invalid}
-              running={running}
               selectedCount={selectedTrackIds.length}
               seasonYear={seasonYear}
               maxConsecutive={maxConsecutive}

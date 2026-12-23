@@ -9,21 +9,25 @@ import type { Circuit } from "@/lib/types";
 interface Props {
   circuits: Circuit[]; // available only, alphabetical
   seasonYear: number;
-  locked: boolean;
   onToggle: (id: string) => void;
 }
 
-export function AvailableTracksPane({ circuits, seasonYear, locked, onToggle }: Props) {
+// "Sao Paulo" finds "São Paulo".
+const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+export function AvailableTracksPane({ circuits, seasonYear, onToggle }: Props) {
   const [query, setQuery] = useState("");
-  const [region, setRegion] = useState<string>("All");
+  const [regionChoice, setRegion] = useState<string>("All");
   const regions = useMemo(() => distinctRegions(circuits), [circuits]);
+  // A region's filter disappears once all its circuits are selected.
+  const region = regions.includes(regionChoice) ? regionChoice : "All";
 
   const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = fold(query.trim());
     return circuits.filter(
       (c) =>
         (region === "All" || displayRegion(c.region) === region) &&
-        (q === "" || c.name.toLowerCase().includes(q) || c.country.toLowerCase().includes(q)),
+        fold(`${c.name} ${c.city} ${c.country}`).includes(q),
     );
   }, [circuits, region, query]);
 
@@ -37,7 +41,7 @@ export function AvailableTracksPane({ circuits, seasonYear, locked, onToggle }: 
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search circuits"
+          placeholder="Search by circuit, city or country"
           className="h-10 w-full rounded-lg border border-hairline bg-base px-3 text-sm text-ink placeholder:text-mute"
         />
       </label>
@@ -61,7 +65,7 @@ export function AvailableTracksPane({ circuits, seasonYear, locked, onToggle }: 
       <ul className="max-h-96 space-y-1 overflow-y-auto" aria-label="Available tracks">
           {visible.map((c) => (
             <li key={c.id}>
-              <CircuitRow circuit={c} seq={null} seasonYear={seasonYear} disabled={locked} onToggle={onToggle} />
+              <CircuitRow circuit={c} seq={null} seasonYear={seasonYear} onToggle={onToggle} />
             </li>
           ))}
         {visible.length === 0 && (

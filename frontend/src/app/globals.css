@@ -55,6 +55,11 @@
   --font-tel: var(--font-tel);
 }
 
+/* Keep focused controls clear of the sticky run bar. */
+html {
+  scroll-padding-bottom: 6rem;
+}
+
 body {
   background-color: var(--surface-base);
   color: var(--ink-primary);

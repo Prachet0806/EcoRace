@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef } from "react";
 import type { CalendarSource } from "@/lib/scenario-store";
 
 interface Props {
@@ -10,23 +10,22 @@ interface Props {
   onChange: (s: CalendarSource) => void;
 }
 
-// Calendar source selector: distinct custom vs official preset modes with clear
-// descriptions, official venue count indicator, locked status explanation,
-// and confirmation dialog before replacing an existing custom selection.
+// Custom draft or official 2026 venue preset. Loading the preset over an
+// existing selection asks first; the native dialog handles focus and Escape.
 export function CalendarSourceSelector({ source, officialCount, selectedCount, onChange }: Props) {
-  const [confirmPending, setConfirmPending] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   const handleSelect = (next: CalendarSource) => {
     if (next === source) return;
     if (next === "official-2026-venues" && selectedCount > 0) {
-      setConfirmPending(true);
+      dialogRef.current?.showModal();
       return;
     }
     onChange(next);
   };
 
   const handleConfirmSwitch = () => {
-    setConfirmPending(false);
+    dialogRef.current?.close();
     onChange("official-2026-venues");
   };
 
@@ -36,14 +35,9 @@ export function CalendarSourceSelector({ source, officialCount, selectedCount, o
         <div>
           <h2 className="font-display text-base font-medium text-ink">Choose your calendar source</h2>
           <p className="text-xs text-mute mt-0.5">
-            Switching modes defines how your circuits and race count are configured.
+            Pick your own circuits, or start from the official 2026 venues and change them.
           </p>
         </div>
-        {source === "official-2026-venues" && (
-          <span className="rounded-md border border-hairline bg-lift px-2.5 py-1 font-tel text-xs text-mute">
-            Official venue set active · editing locked
-          </span>
-        )}
       </div>
 
       <div className="grid gap-3 md:grid-cols-2" role="group" aria-label="Calendar source">
@@ -73,11 +67,11 @@ export function CalendarSourceSelector({ source, officialCount, selectedCount, o
             )}
           </div>
           <p className="mt-2 text-xs leading-relaxed text-mute">
-            Choose your own circuits (20–24) and configure target race count manually.
+            Choose any 20–24 circuits. Each one hosts one race.
           </p>
           {source === "official-2026-venues" && (
             <p className="mt-2 text-[11px] text-mute/80">
-              Returning to Custom will start a fresh draft selection.
+              Switching to Custom keeps these circuits.
             </p>
           )}
         </button>
@@ -113,52 +107,47 @@ export function CalendarSourceSelector({ source, officialCount, selectedCount, o
             </div>
           </div>
           <p className="mt-2 text-xs leading-relaxed text-mute">
-            Load the predefined 2026 venue set ({officialCount} circuits). The optimizer assigns dates and order.
+            Load the {officialCount} official 2026 venues. The optimizer assigns dates and order.
           </p>
           <p className="mt-2 text-[11px] text-mute/80">
             {source === "official-2026-venues"
-              ? "Circuit editing and race count controls are locked while this preset is active."
-              : "Switching to the official preset replaces your current circuit selection."}
+              ? "Add or remove a circuit to turn this into a custom calendar."
+              : "Loading it replaces your current selection."}
           </p>
         </button>
       </div>
 
       {/* Confirmation Modal */}
-      {confirmPending && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="confirm-official-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
-        >
-          <div className="w-full max-w-md rounded-2xl border border-hairline bg-card p-6 shadow-xl">
-            <h3 id="confirm-official-title" className="font-display text-lg font-medium text-ink">
-              Replace current selection?
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-mute">
-              You currently have <span className="font-tel text-ink font-semibold">{selectedCount}</span> circuit
-              {selectedCount === 1 ? "" : "s"} selected. Loading the official 2026 preset will replace your selection
-              with the predefined {officialCount}-venue calendar.
-            </p>
-            <div className="mt-5 flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setConfirmPending(false)}
-                className="rounded-lg border border-hairline px-4 py-2 font-tel text-xs font-medium text-mute hover:bg-lift hover:text-ink"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmSwitch}
-                className="rounded-lg bg-rosso px-4 py-2 font-tel text-xs font-medium text-white hover:bg-rosso-hi"
-              >
-                Replace with Official Set
-              </button>
-            </div>
-          </div>
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="confirm-official-title"
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-hairline bg-card p-6 text-ink shadow-xl backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+      >
+        <h3 id="confirm-official-title" className="font-display text-lg font-medium text-ink">
+          Replace current selection?
+        </h3>
+        <p className="mt-2 text-sm leading-relaxed text-mute">
+          You currently have <span className="font-tel text-ink font-semibold">{selectedCount}</span> circuit
+          {selectedCount === 1 ? "" : "s"} selected. Loading the official 2026 preset will replace your selection
+          with the predefined {officialCount}-venue calendar.
+        </p>
+        <div className="mt-5 flex items-center justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => dialogRef.current?.close()}
+            className="rounded-lg border border-hairline px-4 py-2 font-tel text-xs font-medium text-mute hover:bg-lift hover:text-ink"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={handleConfirmSwitch}
+            className="rounded-lg bg-rosso px-4 py-2 font-tel text-xs font-medium text-white hover:bg-rosso-hi"
+          >
+            Replace with Official Set
+          </button>
         </div>
-      )}
+      </dialog>
     </section>
   );
 }

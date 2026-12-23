@@ -23,6 +23,25 @@ function applyHighlightFilters(map: maplibregl.Map, segmentIds: string[], raceId
   }
 }
 
+// A small right-pointing triangle; the map turns it along each route line.
+function arrowImage(): ImageData {
+  const size = 24;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  ctx.beginPath();
+  ctx.moveTo(5, 3);
+  ctx.lineTo(21, 12);
+  ctx.lineTo(5, 21);
+  ctx.closePath();
+  ctx.fillStyle = "#f5f5f4";
+  ctx.strokeStyle = "#0a0a0b";
+  ctx.lineWidth = 2;
+  ctx.fill();
+  ctx.stroke();
+  return ctx.getImageData(0, 0, size, size);
+}
+
 // Interactive route map: consumes API races/segments only.
 // Great-circle arcs; hover sync via race_id/segment_id with timeline + legs.
 // Loaded with ssr:false (WebGL needs window).
@@ -94,19 +113,26 @@ export function RouteMap({ run, hovered }: Props) {
       containerRef.current?.setAttribute("data-map-loaded", "true");
       map!.addSource("route", { type: "geojson", data: lines });
       map!.addSource("races", { type: "geojson", data: points });
-      map!.addLayer({ id: "route-base", type: "line", source: "route", paint: { "line-color": "#71717a", "line-width": 1.5, "line-opacity": 0.7 } });
+      map!.addLayer({ id: "route-base", type: "line", source: "route", paint: { "line-color": "#d4d4d8", "line-width": 2, "line-opacity": 0.85 } });
       map!.addLayer({ id: "route-hi", type: "line", source: "route", paint: { "line-color": "#e10600", "line-width": 3.5 }, filter: ["==", ["get", "segment_id"], ""] });
-      map!.addLayer({ id: "race-base", type: "circle", source: "races", paint: { "circle-color": "#ffeb00", "circle-radius": 5, "circle-stroke-color": "#0a0a0b", "circle-stroke-width": 1.5 } });
-      map!.addLayer({ id: "race-hi", type: "circle", source: "races", paint: { "circle-color": "#e10600", "circle-radius": 8 }, filter: ["==", ["get", "race_id"], ""] });
+      // On a phone, numbers that would pile up stay hidden until zoomed in.
+      const wide = map!.getContainer().clientWidth >= 640;
+      map!.addImage("arrow", arrowImage(), { pixelRatio: 2 });
+      map!.addLayer({
+        id: "route-arrows", type: "symbol", source: "route",
+        layout: { "symbol-placement": "line-center", "icon-image": "arrow", "icon-allow-overlap": true, "icon-ignore-placement": true },
+      });
+      map!.addLayer({ id: "race-base", type: "circle", source: "races", paint: { "circle-color": "#ffeb00", "circle-radius": 9, "circle-stroke-color": "#0a0a0b", "circle-stroke-width": 1.5 } });
+      map!.addLayer({ id: "race-hi", type: "circle", source: "races", paint: { "circle-color": "#e10600", "circle-radius": 12 }, filter: ["==", ["get", "race_id"], ""] });
       map!.addLayer({
         id: "race-labels", type: "symbol", source: "races",
-        layout: { "text-field": ["get", "seq"], "text-size": 9, "text-offset": [0, -1.2] },
-        paint: { "text-color": "#f5f5f4", "text-halo-color": "#0a0a0b", "text-halo-width": 1 },
+        layout: { "text-field": ["get", "seq"], "text-size": 11, "text-padding": 0, "text-allow-overlap": wide },
+        paint: { "text-color": "#0a0a0b" },
       });
       applyHighlightFilters(map!, highlightRef.current.segmentIds, highlightRef.current.raceIds);
       const bounds = new maplibregl.LngLatBounds();
       for (const f of points.features) bounds.extend(f.geometry.coordinates);
-      map!.fitBounds(bounds, { padding: 40 });
+      map!.fitBounds(bounds, { padding: { top: 40, right: 60, bottom: 60, left: 40 } });
     });
     return () => {
       map?.remove();

@@ -1,5 +1,9 @@
 import type { ConstraintStatus, RunPayload } from "@/lib/types";
 
+export function resultLabel(run: RunPayload): string {
+  return run.solver.optimality_proven ? "Proven shortest route" : "Valid route, not proven shortest";
+}
+
 export type ConstraintReportState = "PASS" | "REVIEW" | "NOT APPLICABLE" | "NOT RECORDED";
 
 export function constraintReportState(

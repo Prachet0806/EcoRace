@@ -2,52 +2,37 @@
 
 import { useState } from "react";
 import { firstAugustWeeks } from "@/features/builder/useSeasonWeekends";
-import { SectionLabel } from "@/features/shared/SectionLabel";
+import { weekendDates } from "@/lib/dates";
 import {
-  MAX_RACES,
   MAX_STREAK_LIMIT,
-  MIN_RACES,
   MIN_STREAK,
   type SummerBreak,
 } from "@/lib/scenario-store";
 import type { SeasonWeekend } from "@/lib/types";
 
 interface Props {
-  raceCount: number;
-  seasonYear: number;
-  sourceLocked: boolean;
   maxConsecutive: number;
   summerBreak: SummerBreak | null | undefined;
   weekends: SeasonWeekend[];
-  onRaceCount: (n: number) => void;
   onMaxConsecutive: (n: number) => void;
   onSummerBreak: (b: SummerBreak | null) => void;
 }
 
-function fmtDay(iso: string): string {
-  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  return `${months[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
-}
-
 function fmtWeekend(w: SeasonWeekend, i: number): string {
-  return `W${i + 1} · ${fmtDay(w.friday)}–${fmtDay(w.sunday)}`;
+  return `W${i + 1} · ${weekendDates(w.friday, w.sunday)}`;
 }
 
 const FIXED_RULES = [
   { name: "One race per weekend", description: "No weekend can host more than a single Grand Prix." },
   { name: "Friday–Sunday race weekends", description: "Standard Formula 1 weekend schedule." },
   { name: "Unique circuit assignment", description: "Each selected venue hosts exactly one Grand Prix per season." },
-  { name: "Configured weather feasibility policy", description: "Venues are scheduled within climate and season feasibility windows." },
+  { name: "Weather windows", description: "Venues are scheduled within climate and season feasibility windows." },
 ];
 
 export function CalendarRules({
-  raceCount,
-  seasonYear,
-  sourceLocked,
   maxConsecutive,
   summerBreak,
   weekends,
-  onRaceCount,
   onMaxConsecutive,
   onSummerBreak,
 }: Props) {
@@ -63,97 +48,55 @@ export function CalendarRules({
       {/* Group 1: Race Schedule */}
       <div className="rounded-xl border border-hairline bg-card p-5">
         <div className="mb-4">
-          <SectionLabel>Group 1 · Race schedule</SectionLabel>
-          <h3 className="font-display text-base font-medium text-ink mt-1">Race schedule configuration</h3>
+          <h3 className="font-display text-base font-medium text-ink">Race schedule</h3>
           <p className="text-xs text-mute mt-0.5">
-            Configure the overall volume of races and maximum consecutive weekend load.
+            The number of races follows the circuits you select. Set how many can run back to back.
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
-          {/* Race count */}
-          <div className="rounded-lg border border-hairline/80 bg-base/50 p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="font-tel text-xs font-semibold text-mute">Number of races</span>
-                <p className="text-xs text-mute mt-0.5">Allowed range: {MIN_RACES}–{MAX_RACES}</p>
-              </div>
-              <div className="flex items-center gap-1.5" role="group" aria-label="Race count">
-                <button
-                  type="button"
-                  onClick={() => onRaceCount(raceCount - 1)}
-                  disabled={sourceLocked || raceCount <= MIN_RACES}
-                  aria-label="Fewer races"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-hairline transition-colors hover:bg-lift disabled:opacity-30"
-                >
-                  −
-                </button>
-                <output aria-live="polite" className="w-10 text-center font-tel text-lg font-medium tabular-nums text-ink">
-                  {raceCount}
-                </output>
-                <button
-                  type="button"
-                  onClick={() => onRaceCount(raceCount + 1)}
-                  disabled={sourceLocked || raceCount >= MAX_RACES}
-                  aria-label="More races"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-hairline transition-colors hover:bg-lift disabled:opacity-30"
-                >
-                  +
-                </button>
-              </div>
+        {/* Maximum consecutive races */}
+        <div className="rounded-lg border border-hairline/80 bg-base/50 p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <span className="font-tel text-xs font-semibold text-mute">Max consecutive races</span>
+              <p className="text-xs text-mute mt-0.5">Allowed range: {MIN_STREAK}–{MAX_STREAK_LIMIT} weekends</p>
             </div>
-            {sourceLocked && (
-              <p className="mt-2 font-tel text-[11px] text-mute">
-                Locked to official 2026 venue set count ({raceCount} races). Switch to Custom to edit.
-              </p>
-            )}
-          </div>
-
-          {/* Maximum consecutive races */}
-          <div className="rounded-lg border border-hairline/80 bg-base/50 p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="font-tel text-xs font-semibold text-mute">Max consecutive races</span>
-                <p className="text-xs text-mute mt-0.5">Allowed range: {MIN_STREAK}–{MAX_STREAK_LIMIT} weekends</p>
-              </div>
-              <div className="flex items-center gap-1.5" role="group" aria-label="Maximum consecutive races">
-                <button
-                  type="button"
-                  onClick={() => onMaxConsecutive(maxConsecutive - 1)}
-                  disabled={maxConsecutive <= MIN_STREAK}
-                  aria-label="Fewer consecutive races"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-hairline transition-colors hover:bg-lift disabled:opacity-30"
-                >
-                  −
-                </button>
-                <output aria-live="polite" className="w-10 text-center font-tel text-lg font-medium tabular-nums text-ink">
-                  {maxConsecutive}
-                </output>
-                <button
-                  type="button"
-                  onClick={() => onMaxConsecutive(maxConsecutive + 1)}
-                  disabled={maxConsecutive >= MAX_STREAK_LIMIT}
-                  aria-label="More consecutive races"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-hairline transition-colors hover:bg-lift disabled:opacity-30"
-                >
-                  +
-                </button>
-              </div>
+            <div className="flex items-center gap-1.5" role="group" aria-label="Maximum consecutive races">
+              <button
+                type="button"
+                onClick={() => onMaxConsecutive(maxConsecutive - 1)}
+                disabled={maxConsecutive <= MIN_STREAK}
+                aria-label="Fewer consecutive races"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-hairline transition-colors hover:bg-lift disabled:opacity-30"
+              >
+                −
+              </button>
+              <output aria-live="polite" className="w-10 text-center font-tel text-lg font-medium tabular-nums text-ink">
+                {maxConsecutive}
+              </output>
+              <button
+                type="button"
+                onClick={() => onMaxConsecutive(maxConsecutive + 1)}
+                disabled={maxConsecutive >= MAX_STREAK_LIMIT}
+                aria-label="More consecutive races"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-hairline transition-colors hover:bg-lift disabled:opacity-30"
+              >
+                +
+              </button>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-mute">
-              Limits how many races can be scheduled in consecutive weekends. A lower value creates more gaps between races to reduce travel fatigue.
-            </p>
           </div>
+          <p className="mt-2 text-xs leading-relaxed text-mute">
+            Limits how many races can be scheduled in consecutive weekends. A lower value creates more gaps between races to reduce travel fatigue.
+          </p>
         </div>
       </div>
 
       {/* Group 2: Calendar Restrictions */}
       <div className="rounded-xl border border-hairline bg-card p-5">
         <div className="mb-4">
-          <SectionLabel>Group 2 · Calendar restrictions</SectionLabel>
-          <h3 className="font-display text-base font-medium text-ink mt-1">Calendar restrictions</h3>
+          <h3 className="font-display text-base font-medium text-ink">Calendar restrictions</h3>
           <p className="text-xs text-mute mt-0.5">
-            Hard constraints enforced by the optimizer during schedule calculation.
+            Weekends the calendar must keep free.
           </p>
         </div>
 
@@ -230,10 +173,9 @@ export function CalendarRules({
       <div className="rounded-xl border border-hairline bg-card p-5">
         <div className="flex items-center justify-between">
           <div>
-            <SectionLabel>Group 3 · Fixed scheduling rules</SectionLabel>
-            <h3 className="font-display text-base font-medium text-ink mt-1">Invariable model constraints</h3>
+            <h3 className="font-display text-base font-medium text-ink">Fixed rules</h3>
             <p className="text-xs text-mute mt-0.5">
-              These rules are enforced by EcoRace and cannot be changed here.
+              These always apply.
             </p>
           </div>
           <button

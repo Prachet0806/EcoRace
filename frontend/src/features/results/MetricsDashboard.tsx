@@ -1,11 +1,19 @@
 "use client";
 
+import { resultLabel } from "@/features/results/constraintSummary";
 import type { RunPayload } from "@/lib/types";
 
 function fmt(n: number): string {
   // Great-circle distance is approximate; sub-kilometer precision is noise here.
   return n.toLocaleString("en-US", { maximumFractionDigits: 0 });
 }
+
+const RULES: Record<string, string> = {
+  STREAK_VIOLATION: "the consecutive-race limit",
+  SUMMER_BREAK_VIOLATION: "the summer break",
+  MONTHLY_MINIMUM_VIOLATION: "the rule of at least one race per month",
+  DEC_PIN_VIOLATION: "the fixed finale weekend",
+};
 
 // An infeasible baseline remains available as provenance, never as a savings claim.
 export function MetricsDashboard({ run }: { run: RunPayload }) {
@@ -27,11 +35,7 @@ export function MetricsDashboard({ run }: { run: RunPayload }) {
   const changeCaption =
     displayedChange === 0 ? (isRegression ? "Less than 1 km longer" : isImprovement ? "Less than 1 km shorter" : "Equal distance") :
     savingPct == null ? "" : isRegression ? `${savingPct} longer` : `${savingPct} shorter`;
-  const baselineIssue = baselineStatus
-    .replace(/^non_comparable:/, "")
-    .replace(/_VIOLATION$/, "")
-    .replaceAll("_", " ")
-    .toLowerCase();
+  const brokenRule = RULES[baselineStatus.replace(/^non_comparable:/, "")] ?? "the calendar rules";
 
   return (
     <section aria-label="Route impact" className="rounded-xl border border-hairline bg-card p-4 sm:p-6">
@@ -48,21 +52,21 @@ export function MetricsDashboard({ run }: { run: RunPayload }) {
         <div className="border-t border-hairline pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
           {baselineComparable ? (
             <>
-              <p className="text-sm text-mute">Change vs feasible baseline</p>
+              <p className="text-sm text-mute">Compared with your original order</p>
               <p className={`mt-2 font-tel text-3xl font-medium tabular-nums ${isRegression ? "text-rosso-ink" : "text-ink"}`}>
                 {changeLabel}
               </p>
-              <p className="mt-2 text-sm text-mute">{changeCaption} · baseline {fmt(m.baseline_distance_km!)} km</p>
+              <p className="mt-2 text-sm text-mute">{changeCaption} · original order {fmt(m.baseline_distance_km!)} km</p>
             </>
           ) : (
             <>
-              <p className="font-display text-lg font-medium">No comparable baseline</p>
+              <p className="font-display text-lg font-medium">No fair comparison</p>
               <p className="mt-2 text-sm leading-5 text-mute">
                 {m.baseline_distance_km == null
-                  ? "No feasible reference route is available for this run."
+                  ? "There is no original route to compare with."
                   : baselineStatus === "ok"
-                    ? `The input-order reference is ${fmt(m.baseline_distance_km)} km, but no valid change was reported.`
-                    : `The input-order reference is ${fmt(m.baseline_distance_km)} km, but it violates ${baselineIssue}. It cannot support a savings claim.`}
+                    ? `Your circuits in their original order come to ${fmt(m.baseline_distance_km)} km, but no difference was reported.`
+                    : `Your circuits in their original order come to ${fmt(m.baseline_distance_km)} km, but that calendar breaks ${brokenRule}, so we don't claim a saving.`}
               </p>
             </>
           )}
@@ -70,17 +74,17 @@ export function MetricsDashboard({ run }: { run: RunPayload }) {
       </div>
       {isRegression && (
         <p className="mt-5 rounded-lg border border-rosso-ink/40 p-3 text-sm text-rosso-ink">
-          Regression guardrail tripped: the optimized route is longer than a comparable baseline. Please report the run ID.
+          This route is longer than your original order, which should not happen. Please report it with the run ID below.
         </p>
       )}
       <details className="mt-5 border-t border-hairline pt-4">
-        <summary className="cursor-pointer text-sm text-mute transition-colors hover:text-ink">Baseline and run details</summary>
+        <summary className="cursor-pointer text-sm text-mute transition-colors hover:text-ink">More details</summary>
         <table className="mt-4 w-full text-sm tabular-nums">
           <caption className="sr-only">Run and baseline details</caption>
           <thead>
             <tr className="text-left text-mute">
               <th className="pb-2 font-normal">Metric</th>
-              <th className="hidden pb-2 font-normal sm:table-cell">Baseline</th>
+              <th className="hidden pb-2 font-normal sm:table-cell">Original order</th>
               <th className="pb-2 font-normal">Optimized</th>
             </tr>
           </thead>
@@ -103,11 +107,10 @@ export function MetricsDashboard({ run }: { run: RunPayload }) {
               <td className="py-2">{run.calendar.max_streak}</td>
             </tr>
             <tr className="border-t border-hairline">
-              <td className="py-2 pr-4">Optimality</td>
+              <td className="py-2 pr-4">Result</td>
               <td className="hidden py-2 pr-4 text-mute sm:table-cell">—</td>
               <td className="py-2">
-                {run.solver.optimality_proven ? "Proven optimal" : "Best found (not proven)"} · {run.solver.origin} ·{" "}
-                {(run.solver.runtime_ms / 1000).toFixed(1)}s
+                {resultLabel(run)} · solved in {(run.solver.runtime_ms / 1000).toFixed(1)}s
               </td>
             </tr>
           </tbody>

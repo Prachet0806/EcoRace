@@ -10,11 +10,11 @@ test("frontend health endpoint responds", async ({ request }) => {
 // Covers: gating, select → optimize → inspect (incl. map) → back with draft
 // preserved → modify → rerun, plus keyboard activation.
 
-test("optimize button is gated until exact-match selection", async ({ page }) => {
+test("optimize button is gated until enough circuits are selected", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Run optimization" })).toBeDisabled();
   await expect(
-    page.getByRole("region", { name: "Optimization command" }).getByText("Select 20 more tracks (0/20)."),
+    page.getByRole("region", { name: "Optimization command" }).getByText("Select 20 more circuits."),
   ).toBeVisible();
 });
 
@@ -46,13 +46,13 @@ test("calendar knobs are configurable without running", async ({ page }) => {
   // Summer break defaults to August with date-labeled weekends.
   await expect(page.getByLabel("Summer break start weekend")).toBeVisible();
   await expect(page.getByLabel("Summer break end weekend")).toBeVisible();
-  await expect(page.getByText(/W\d+ · Aug \d+.*→.*W\d+ · Aug \d+/).first()).toBeVisible();
+  await expect(page.getByText(/W\d+ · \d+–\d+ Aug → W\d+ · \d+–\d+ Aug/).first()).toBeVisible();
   await page.getByRole("button", { name: "On", exact: true }).click();
   await expect(page.getByLabel("Summer break start weekend")).toHaveCount(0);
 
   // Turning it back on restores the same August default.
   await page.getByRole("button", { name: "Off", exact: true }).click();
-  await expect(page.getByText(/W\d+ · Aug \d+.*→.*W\d+ · Aug \d+/).first()).toBeVisible();
+  await expect(page.getByText(/W\d+ · \d+–\d+ Aug → W\d+ · \d+–\d+ Aug/).first()).toBeVisible();
 });
 
 test("turning off the summer break survives a builder reload", async ({ page }) => {
@@ -120,13 +120,10 @@ test("official venue set loads the 24-race preset without auto-running", async (
   // Chronological 2026 order: Melbourne first in the left pane.
   const selected = page.getByRole("list", { name: "Selected tracks" });
   await expect(selected.getByRole("listitem").first()).toContainText("Albert Park");
-  // Official mode locks editing: rows disabled, no Clear action.
-  await expect(selected.getByRole("button").first()).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Clear" })).toHaveCount(0);
-  // Switching back to Custom resets to an empty draft.
-  await page.getByRole("button", { name: /Custom calendar/ }).click();
-  await expect(page.getByText("Selected (0)").first()).toBeVisible();
-  await expect(page.getByRole("group", { name: "Race count" })).toContainText("20");
+  // Removing one venue keeps the other 23 as a custom calendar, ready to run.
+  await selected.getByRole("button").first().click();
+  await expect(page.getByText("Selected (23)")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Custom calendar/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Run optimization" })).toBeEnabled();
   await expect(page).not.toHaveURL(/\/results\/run_/);
-  await expect(page.getByRole("button", { name: "Run optimization" })).toBeDisabled();
 });

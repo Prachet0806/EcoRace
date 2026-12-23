@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { selectionError, useScenarioStore } from "@/lib/scenario-store";
 
-describe("selectionError (exact match)", () => {
-  it("requires exact equality", () => {
-    expect(selectionError(20, 20)).toBeNull();
-    expect(selectionError(18, 20)).toContain("2 more");
-    expect(selectionError(22, 20)).toContain("2");
+describe("selectionError (20–24 circuits)", () => {
+  it("accepts any count in range", () => {
+    for (const count of [20, 22, 24]) expect(selectionError(count)).toBeNull();
+    expect(selectionError(18)).toContain("2 more circuits");
+    expect(selectionError(19)).toContain("1 more circuit.");
+    expect(selectionError(26)).toContain("Remove 2 circuits");
   });
 });
 
@@ -19,16 +20,6 @@ describe("scenario store (single source of truth)", () => {
     expect(useScenarioStore.getState().selectedTrackIds).toEqual(["spa"]);
     clear();
     expect(useScenarioStore.getState().selectedTrackIds).toEqual([]);
-  });
-
-  it("clamps race count to 20–24", () => {
-    const { setRaceCount } = useScenarioStore.getState();
-    setRaceCount(99);
-    expect(useScenarioStore.getState().raceCount).toBe(24);
-    setRaceCount(1);
-    expect(useScenarioStore.getState().raceCount).toBe(20);
-    setRaceCount(22);
-    expect(useScenarioStore.getState().raceCount).toBe(22);
   });
 
   it("replaces the selection and tracks the calendar source", () => {

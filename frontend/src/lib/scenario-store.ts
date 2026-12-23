@@ -24,7 +24,6 @@ export interface SummerBreak {
 
 interface ScenarioState {
   selectedTrackIds: string[];
-  raceCount: number;
   seasonYear: number;
   calendarSource: CalendarSource;
   maxConsecutive: number;
@@ -39,7 +38,6 @@ interface ScenarioState {
   clear: () => void;
   replaceSelection: (ids: string[]) => void;
   loadScenario: (s: Pick<ScenarioState, "selectedTrackIds" | "seasonYear" | "calendarSource" | "maxConsecutive" | "summerBreak">) => void;
-  setRaceCount: (n: number) => void;
   setCalendarSource: (s: CalendarSource) => void;
   setMaxConsecutive: (n: number) => void;
   setSummerBreak: (b: SummerBreak | null) => void;
@@ -48,9 +46,12 @@ interface ScenarioState {
   setDone: (result: RunPayload) => void;
 }
 
-export function selectionError(selectedCount: number, raceCount: number): string | null {
-  if (selectedCount < raceCount) return `Select ${raceCount - selectedCount} more track${raceCount - selectedCount === 1 ? "" : "s"} (${selectedCount}/${raceCount}).`;
-  if (selectedCount > raceCount) return `Deselect ${selectedCount - raceCount} track${selectedCount - raceCount === 1 ? "" : "s"} (${selectedCount}/${raceCount}).`;
+// Every selected circuit hosts one race, so the selection sets the race count.
+export function selectionError(selectedCount: number): string | null {
+  const missing = MIN_RACES - selectedCount;
+  const extra = selectedCount - MAX_RACES;
+  if (missing > 0) return `Select ${missing} more circuit${missing === 1 ? "" : "s"}.`;
+  if (extra > 0) return `Remove ${extra} circuit${extra === 1 ? "" : "s"}. The maximum is ${MAX_RACES}.`;
   return null;
 }
 
@@ -58,7 +59,6 @@ export const useScenarioStore = create<ScenarioState>()(
   persist(
     (set) => ({
       selectedTrackIds: [],
-      raceCount: 20,
       seasonYear: SEASON_YEAR,
       calendarSource: "custom" as CalendarSource,
       maxConsecutive: DEFAULT_STREAK_LIMIT,
@@ -80,7 +80,7 @@ export const useScenarioStore = create<ScenarioState>()(
       replaceSelection: (ids) =>
         set({ selectedTrackIds: [...ids], status: "idle", errorCode: null, errorMessage: null }),
       loadScenario: (scenario) =>
-        set({ ...scenario, raceCount: scenario.selectedTrackIds.length, status: "idle", errorCode: null, errorMessage: null }),
+        set({ ...scenario, status: "idle", errorCode: null, errorMessage: null }),
       setCalendarSource: (calendarSource) =>
         set({ calendarSource, status: "idle", errorCode: null, errorMessage: null }),
       setMaxConsecutive: (n) =>
@@ -96,12 +96,10 @@ export const useScenarioStore = create<ScenarioState>()(
         }
         return set({ summerBreak, status: "idle", errorCode: null, errorMessage: null });
       },
-      setRaceCount: (n) =>
-        set({ raceCount: Math.min(MAX_RACES, Math.max(MIN_RACES, n)), status: "idle", errorCode: null, errorMessage: null }),
       setOptimizing: () => set({ status: "optimizing", errorCode: null, errorMessage: null }),
       setError: (code, message) => set({ status: "error", errorCode: code, errorMessage: message }),
       setDone: (result) => set({ status: "idle", immediateResult: result }),
     }),
-    { name: "ecorace-scenario", partialize: (s) => ({ selectedTrackIds: s.selectedTrackIds, raceCount: s.raceCount, seasonYear: s.seasonYear, calendarSource: s.calendarSource, maxConsecutive: s.maxConsecutive, summerBreak: s.summerBreak }) as ScenarioState },
+    { name: "ecorace-scenario", partialize: (s) => ({ selectedTrackIds: s.selectedTrackIds, seasonYear: s.seasonYear, calendarSource: s.calendarSource, maxConsecutive: s.maxConsecutive, summerBreak: s.summerBreak }) as ScenarioState },
   ),
 );

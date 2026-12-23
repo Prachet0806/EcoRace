@@ -1,5 +1,6 @@
 "use client";
 
+import { weekendDates } from "@/lib/dates";
 import type { HoverTarget, RunPayload } from "@/lib/types";
 
 interface Props {
@@ -64,11 +65,11 @@ export function CalendarTimeline({ run, hovered, onHover }: Props) {
   return (
     <section aria-label="Optimized calendar" className="rounded-xl border border-hairline bg-card p-4">
       <h2 className="mb-3 font-display text-[16px] font-medium">Calendar</h2>
-      <ol className="max-h-[480px] space-y-1 overflow-y-auto">
+      <ol className="space-y-1 lg:columns-2 lg:gap-8">
         {rows.map((row) => {
           if (row.kind === "month") {
             return (
-              <li key={row.key} aria-hidden="true" className="pt-3 font-tel text-xs text-mute">
+              <li key={row.key} aria-hidden="true" className="break-after-avoid pt-3 font-tel text-xs text-mute">
                 {row.month}
               </li>
             );
@@ -77,7 +78,7 @@ export function CalendarTimeline({ run, hovered, onHover }: Props) {
             return (
               <li
                 key={row.key}
-                className="border-y border-hairline px-2 py-2 text-center font-tel text-xs text-mute"
+                className="break-inside-avoid border-y border-hairline px-2 py-2 text-center font-tel text-xs text-mute"
                 aria-label={`${row.gapCount} break weekends`}
               >
                 {row.gapCount} break {row.gapCount === 1 ? "weekend" : "weekends"}
@@ -91,7 +92,7 @@ export function CalendarTimeline({ run, hovered, onHover }: Props) {
               key={r.race_id}
               onMouseEnter={() => onHover({ kind: "race", id: r.race_id })}
               onMouseLeave={() => onHover(null)}
-              className={`flex min-h-10 items-center gap-2 rounded-lg px-2 py-1 text-sm transition-colors ${
+              className={`flex min-h-10 break-inside-avoid items-center gap-2 rounded-lg px-2 py-1 text-sm transition-colors ${
                 active ? "bg-lift" : "hover:bg-lift"
               }`}
             >
@@ -102,9 +103,9 @@ export function CalendarTimeline({ run, hovered, onHover }: Props) {
               >
                 {r.race_id.replace("race-", "R")}
               </span>
-              <span className="w-14 shrink-0 font-tel text-xs text-mute">W{String(row.weekNo).padStart(2, "0")}</span>
+              <span className="w-8 shrink-0 font-tel text-xs text-mute">W{String(row.weekNo).padStart(2, "0")}</span>
               <span className="font-medium">{r.circuit_name}</span>
-              <span className="ml-auto hidden font-tel text-xs text-mute sm:inline">{r.weekend_id}</span>
+              <span className="ml-auto shrink-0 text-right font-tel text-xs text-mute">{weekendDates(r.friday, r.sunday)}</span>
             </li>
           );
         })}

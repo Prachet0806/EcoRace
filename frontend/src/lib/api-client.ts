@@ -17,15 +17,26 @@ export class EcoRaceApiError extends Error {
   }
 }
 
+// No usable answer: offline, or the host's own error page while the API starts.
+function unreachable(status: number): EcoRaceApiError {
+  return new EcoRaceApiError({
+    error: {
+      code: "SERVER_UNREACHABLE",
+      message: "We couldn't reach the EcoRace server. It may still be waking up. Check your connection and try again in a minute.",
+      details: [],
+    },
+  }, status);
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, {
     ...init,
     headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
-  });
-  const body = (await res.json()) as T | ApiError;
+  }).catch(() => { throw unreachable(0); });
+  const body = (await res.json().catch(() => { throw unreachable(res.status); })) as T | ApiError;
   if (!res.ok) {
     if (body && typeof body === "object" && "error" in body) throw new EcoRaceApiError(body as ApiError, res.status);
-    throw new Error(`EcoRace API ${res.status} on ${path}`);
+    throw unreachable(res.status);
   }
   return body as T;
 }

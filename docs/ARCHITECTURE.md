@@ -80,7 +80,7 @@ Code comments refer to these by ID.
 | ADR-FE-004 | MapLibre with CARTO tiles, client only | No map token; map and timeline sync through `race_id` and `segment_id` |
 | ADR-FE-005 | Tailwind CSS 4 | Shared tokens and accessible primitives |
 | ADR-FE-006 | "Rosso Telemetry" dark theme | See below |
-| ADR-FE-007 | Official 2026 mode is a locked venue preset | See below |
+| ADR-FE-007 | Official 2026 mode is an editable venue preset | See below |
 
 **ADR-FE-006, theme.** Colours are CSS variables in `globals.css`; components do
 not hardcode palettes. No Ferrari name, logo or horse imagery. A light theme is
@@ -88,7 +88,7 @@ only sketched there as comments. Shipping it needs a contrast check, a saved
 `data-theme` switch and a light basemap.
 
 **ADR-FE-007, official mode.** It loads the 24 circuits marked
-`f1_current_2026`, in 2026 race order, and locks editing and race count. It never
-starts a run by itself. The baseline follows input order, so in this mode the
-baseline is the official order. The results map shows only the optimized route,
-because the API returns no baseline geometry.
+`f1_current_2026`, in 2026 race order. Adding or removing a circuit turns it into
+a custom calendar. It never starts a run by itself. The baseline follows input
+order, so in this mode the baseline is the official order. The results map shows
+only the optimized route, because the API returns no baseline geometry.

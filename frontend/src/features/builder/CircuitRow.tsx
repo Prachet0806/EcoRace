@@ -7,25 +7,23 @@ interface Props {
   circuit: Circuit;
   seq: number | null; // 1-based selection order; null = not selected
   seasonYear: number;
-  disabled?: boolean;
   onToggle: (id: string) => void;
 }
 
 // Whole-row single button: one tab stop, fast click loop. Accessible name
 // frozen (`Select/Deselect {name}`) — e2e and keyboard behavior depend on it.
-export function CircuitRow({ circuit: c, seq, seasonYear, disabled = false, onToggle }: Props) {
+export function CircuitRow({ circuit: c, seq, seasonYear, onToggle }: Props) {
   const selected = seq !== null;
 
   return (
     <button
       type="button"
       onClick={() => onToggle(c.id)}
-      disabled={disabled}
       aria-label={`${selected ? "Deselect" : "Select"} ${c.name}`}
-      className={`group relative flex min-h-12 w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-rosso disabled:cursor-not-allowed ${
+      className={`group relative flex min-h-12 w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-rosso ${
         selected
           ? "border-hairline border-l-[3px] border-l-giallo bg-lift/80 shadow-sm hover:border-l-rosso-ink hover:bg-lift"
-          : "border-transparent bg-transparent hover:border-hairline hover:bg-lift/50 disabled:opacity-40 disabled:hover:border-transparent disabled:hover:bg-transparent"
+          : "border-transparent bg-transparent hover:border-hairline hover:bg-lift/50"
       }`}
     >
       {selected ? (

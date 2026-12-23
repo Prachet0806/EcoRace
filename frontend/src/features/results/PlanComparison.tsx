@@ -9,6 +9,12 @@ function metric(value: number | undefined): string {
   return value === undefined ? "Not recorded" : Math.round(value).toLocaleString("en-US");
 }
 
+// The end of the run ID tells two otherwise equal runs apart.
+function optionLabel(id: string): string {
+  const run = getRun(id);
+  return run ? `${run.calendar.race_count} races · ${metric(run.metrics.total_distance_km)} km · …${id.slice(-4)}` : id;
+}
+
 function scenarioDifferences(current: RunPayload, previous: RunPayload): string[] {
   const differences: string[] = [];
   if (current.season_year !== previous.season_year) differences.push(`Season: ${current.season_year} vs ${previous.season_year}`);
@@ -80,7 +86,7 @@ export function PlanComparison({ run }: { run: RunPayload }) {
       <label htmlFor="compare-run" className="mt-3 block font-tel text-sm text-mute">Compare with a previous run from this browser</label>
       <select id="compare-run" value={selected} onChange={(event) => { setSelected(event.target.value); setOther(null); setError(""); }} className="mt-1 min-h-11 w-full max-w-md rounded-lg border border-hairline bg-card px-3 text-sm">
         <option value="">Select a run</option>
-        {options.map((id) => <option key={id} value={id}>{id}</option>)}
+        {options.map((id) => <option key={id} value={id}>{optionLabel(id)}</option>)}
       </select>
       {error && <p role="alert" className="mt-2 text-sm text-rosso-ink">{error}</p>}
       {selected && !other && !error && <p role="status" className="mt-2 text-sm text-mute">Loading comparison…</p>}

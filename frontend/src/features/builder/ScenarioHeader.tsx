@@ -19,7 +19,7 @@ export function ScenarioHeader({ kicker, title, description, meta, badge, center
           <p className="font-tel text-xs font-semibold text-mute">
             {kicker}
           </p>
-          <span className="text-mute/40">·</span>
+          <span aria-hidden="true" className="text-mute/40">·</span>
           {badge}
         </div>
         <h1 className="mx-auto max-w-3xl font-display text-4xl font-medium tracking-tight text-ink md:text-5xl">
