@@ -75,6 +75,8 @@ See **[QUICKSTART.md](QUICKSTART.md)** — backend + frontend up in ~5 minutes.
 - Every returned calendar passes an independent validator. The shortest valid
   route wins, and it is called optimal only when proven.
 - The API is stateless. Results live in the browser tab; download the JSON to keep one.
+- A scenario link carries the setup, not the result. A proven result is reused
+  instead of being solved again in the same tab.
 
 ## Documentation
 

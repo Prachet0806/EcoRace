@@ -1,3 +1,4 @@
+import { officialRun } from "./official-run";
 import type { RunPayload } from "./types";
 
 const RUN_KEY = (runId: string) => `ecorace:run:${runId}`;
@@ -227,6 +228,27 @@ export function recentRunIds(): string[] {
   } catch {
     return [];
   }
+}
+
+type Scenario = Omit<NonNullable<RunPayload["provenance"]>["scenario"], "pin_end_to_dec_week1">;
+
+// Circuit order counts: the baseline comparison follows it.
+function scenarioKey(s: Scenario): string {
+  return JSON.stringify([
+    s.race_count, s.circuit_ids, s.season_year, s.max_consecutive, s.summer_break_start, s.summer_break_end,
+  ]);
+}
+
+/** A result that solving this scenario again could not improve, if there is one. */
+export function findSolvedRun(scenario: Scenario): RunPayload | null {
+  const key = scenarioKey(scenario);
+  return [...recentRunIds().map(getRun), officialRun].find((run) =>
+    run?.solver.optimality_proven
+      && run.data_version === officialRun.data_version
+      && run.provenance
+      && !run.provenance.scenario.pin_end_to_dec_week1
+      && scenarioKey(run.provenance.scenario) === key,
+  ) ?? null;
 }
 
 export function clearRecentRuns(): void {

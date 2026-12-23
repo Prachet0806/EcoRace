@@ -32,7 +32,8 @@ docker run -p 8000:8000 -e ECORACE_CORS_ORIGINS=https://<your-frontend-host> eco
   circuit breaker are in process memory. Scaling out needs shared storage first.
   A restart resets them.
 - **No disk or database.** `data/` is baked into the image, so do not mount over
-  `/app/data`. To change circuits or weather, edit `data/`, rebuild and redeploy.
+  `/app/data`. To change circuits or weather, edit `data/`, run
+  `python backend/tests/build_official_run.py`, rebuild and redeploy both parts.
 - **Size it by measuring.** The blueprint uses the Free plan. Memory for a
   24-race run has not been measured there.
 - **Cold starts.** A sleeping Render service typically needs 5–15 seconds for the
@@ -95,7 +96,7 @@ and results from older database-backed versions are not available.
 |---|---|
 | Refresh, go back to the builder, or open another result in the same tab | Still there |
 | Backend restarts or is down | Still there; new runs show an error |
-| Open the result link in a new tab | May be missing |
+| Open the result link in a new tab | May be missing, except the official result shipped with the app |
 | Close the tab | Gone |
 
 Session storage is not a backup. Download the result JSON to keep it.

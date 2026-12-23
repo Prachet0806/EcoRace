@@ -7,6 +7,7 @@ import type { OptimizeStatus, RunPayload } from "./types";
 // ADR-FE-003: single source of truth for the scenario draft.
 // Available/selected track lists are DERIVED from canonical circuits +
 // selectedTrackIds — never stored as parallel arrays.
+export const SEASON_YEAR = 2026;
 export const MIN_RACES = 20;
 export const MAX_RACES = 24;
 export const MIN_STREAK = 2;
@@ -37,6 +38,7 @@ interface ScenarioState {
   toggle: (id: string) => void;
   clear: () => void;
   replaceSelection: (ids: string[]) => void;
+  loadScenario: (s: Pick<ScenarioState, "selectedTrackIds" | "seasonYear" | "calendarSource" | "maxConsecutive" | "summerBreak">) => void;
   setRaceCount: (n: number) => void;
   setCalendarSource: (s: CalendarSource) => void;
   setMaxConsecutive: (n: number) => void;
@@ -57,7 +59,7 @@ export const useScenarioStore = create<ScenarioState>()(
     (set) => ({
       selectedTrackIds: [],
       raceCount: 20,
-      seasonYear: 2026,
+      seasonYear: SEASON_YEAR,
       calendarSource: "custom" as CalendarSource,
       maxConsecutive: DEFAULT_STREAK_LIMIT,
       summerBreak: undefined as SummerBreak | null | undefined,
@@ -77,6 +79,8 @@ export const useScenarioStore = create<ScenarioState>()(
       clear: () => set({ selectedTrackIds: [], status: "idle", errorCode: null, errorMessage: null }),
       replaceSelection: (ids) =>
         set({ selectedTrackIds: [...ids], status: "idle", errorCode: null, errorMessage: null }),
+      loadScenario: (scenario) =>
+        set({ ...scenario, raceCount: scenario.selectedTrackIds.length, status: "idle", errorCode: null, errorMessage: null }),
       setCalendarSource: (calendarSource) =>
         set({ calendarSource, status: "idle", errorCode: null, errorMessage: null }),
       setMaxConsecutive: (n) =>

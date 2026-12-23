@@ -34,7 +34,8 @@ The flow is always: select → configure → optimize → inspect.
 ## Roadmap
 
 Shipped beyond the first release: streak limit setting, summer break, monthly
-minimum, comparison of runs in one tab, and JSON, CSV and PDF export.
+minimum, comparison of runs in one tab, JSON, CSV and PDF export, scenario links,
+and a solved official calendar that opens without the API.
 
 Ideas, none of them committed:
 
@@ -42,7 +43,7 @@ Ideas, none of them committed:
 |---|---|
 | Scheduling | Locked races, must-include and must-exclude circuits, minimum turnaround, clearer reasons when no calendar fits |
 | Logistics and carbon | Transport modes, emission estimates labelled as estimates, combined distance and carbon objective |
-| Saved work | Stored scenarios and runs, shareable result links |
+| Saved work | Stored scenarios and runs, loading a downloaded result |
 | Decision support | Sensitivity analysis, adjustable weights, keeping close to a historical order |
 | Robustness | Disruption, cargo-delay and circuit-loss simulation |
 

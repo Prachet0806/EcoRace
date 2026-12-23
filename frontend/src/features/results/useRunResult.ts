@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import type { RunPayload } from "@/lib/types";
+import { officialRun } from "@/lib/official-run";
 import { getStoredRun, isValidRunPayload } from "@/lib/recent-runs";
 import { useScenarioStore } from "@/lib/scenario-store";
 
 export type LoadState =
   | { state: "loading" }
-  | { state: "ready"; run: RunPayload; source: "session" | "memory" }
+  | { state: "ready"; run: RunPayload; source: "session" | "memory" | "bundled" }
   | { state: "missing" }
   | { state: "invalid"; reason?: string }
   | { state: "storage_unavailable" };
@@ -30,7 +31,13 @@ export function useRunResult(runId: string): LoadState {
       return;
     }
 
-    // 2. Session-storage check with explicit error discrimination
+    // 2. The official result ships with the app, so its link works in any tab.
+    if (runId === officialRun.run_id) {
+      setLoad({ state: "ready", run: officialRun, source: "bundled" });
+      return;
+    }
+
+    // 3. Session-storage check with explicit error discrimination
     let cancelled = false;
     const stored = getStoredRun(runId);
 

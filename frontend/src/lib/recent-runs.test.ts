@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { clearRecentRuns, getRun, getStoredRun, isValidRunPayload, recentRunIds, saveRun } from "./recent-runs";
+import { useCircuits } from "@/features/circuits/useCircuits";
+import { firstAugustWeeks, seasonWeekends } from "@/features/builder/useSeasonWeekends";
+import { official2026VenueIds } from "@/features/geography/official";
+import { officialRun } from "./official-run";
+import { clearRecentRuns, findSolvedRun, getRun, getStoredRun, isValidRunPayload, recentRunIds, saveRun } from "./recent-runs";
 import { useScenarioStore } from "./scenario-store";
 import type { RunPayload } from "./types";
 
@@ -217,5 +221,51 @@ describe("recent-runs and validation", () => {
     const stored = getStoredRun(mockPayload.run_id);
     expect(stored.status).toBe("storage_unavailable");
     expect(useScenarioStore.getState().immediateResult).toBeNull();
+  });
+});
+
+describe("findSolvedRun", () => {
+  beforeEach(() => {
+    throwOnGet = false;
+    throwOnSet = false;
+    sessionStorage.clear();
+  });
+
+  const official = officialRun.provenance!.scenario;
+  const custom = { ...official, circuit_ids: [...official.circuit_ids].reverse() };
+  const saved = (over: Partial<RunPayload["solver"]>, data_version = officialRun.data_version): RunPayload => ({
+    ...officialRun,
+    run_id: "run_00000000000000000000000000000001",
+    data_version,
+    solver: { ...officialRun.solver, ...over },
+    provenance: { ...officialRun.provenance!, scenario: custom },
+  });
+
+  it("ships a valid result for the default official scenario", () => {
+    expect(isValidRunPayload(officialRun)).toBe(true);
+    const august = firstAugustWeeks(seasonWeekends(2026))!;
+    expect(findSolvedRun({
+      race_count: 24,
+      circuit_ids: official2026VenueIds(useCircuits().circuits),
+      season_year: 2026,
+      max_consecutive: 3,
+      summer_break_start: august.start,
+      summer_break_end: august.end,
+    })).toBe(officialRun);
+  });
+
+  it("reuses a proven result only for exactly the same scenario", () => {
+    expect(findSolvedRun(custom)).toBeNull();
+    saveRun(saved({}));
+    expect(findSolvedRun(custom)?.run_id).toBe("run_00000000000000000000000000000001");
+    expect(findSolvedRun({ ...custom, max_consecutive: 4 })).toBeNull();
+    expect(findSolvedRun({ ...custom, summer_break_start: null, summer_break_end: null })).toBeNull();
+  });
+
+  it("solves again when the saved result is unproven or uses other data", () => {
+    saveRun(saved({ optimality_proven: false }));
+    expect(findSolvedRun(custom)).toBeNull();
+    saveRun(saved({}, "older-data"));
+    expect(findSolvedRun(custom)).toBeNull();
   });
 });

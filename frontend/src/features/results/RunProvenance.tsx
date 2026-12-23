@@ -1,5 +1,6 @@
 "use client";
 
+import { officialRun } from "@/lib/official-run";
 import type { RunPayload } from "@/lib/types";
 
 // Run provenance: reproducibility surfaced as product copy. Every field
@@ -21,12 +22,12 @@ export function RunProvenance({ run }: { run: RunPayload }) {
     ["Execution time", `${(run.solver.runtime_ms / 1000).toFixed(1)}s`],
     ["Solution source", run.solver.origin],
     ["Optimality", run.solver.optimality_proven ? "proven optimal" : "best found (not proven)"],
-    ["Stored in", "browser session (this tab only)"],
+    ["Stored in", run.run_id === officialRun.run_id ? "the app (solved in advance)" : "browser session (this tab only)"],
   ];
   return (
     <section aria-label="Run information" className="rounded-xl border border-hairline bg-card p-4">
       <h2 className="mb-3 font-display text-[16px] font-medium">Run information</h2>
-      <dl className="grid gap-x-6 gap-y-1 font-tel text-sm sm:grid-cols-2">
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-1 font-tel text-sm sm:grid-cols-2">
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between gap-2 border-b border-hairline py-1">
             <dt className="text-mute">{k}</dt>

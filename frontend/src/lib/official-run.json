@@ -1,0 +1,622 @@
+{
+ "run_id": "run_b32bd694ead74697a977e6db44ff38d4",
+ "status": "feasible_optimal",
+ "season_year": 2026,
+ "calendar": {
+  "races": [
+   {
+    "race_id": "race-01",
+    "weekend_id": "2026-03-06",
+    "friday": "2026-03-06",
+    "saturday": "2026-03-07",
+    "sunday": "2026-03-08",
+    "circuit_id": "albert_park",
+    "circuit_name": "Albert Park Circuit",
+    "latitude": -37.8497,
+    "longitude": 144.968
+   },
+   {
+    "race_id": "race-02",
+    "weekend_id": "2026-03-13",
+    "friday": "2026-03-13",
+    "saturday": "2026-03-14",
+    "sunday": "2026-03-15",
+    "circuit_id": "singapore",
+    "circuit_name": "Marina Bay Street Circuit",
+    "latitude": 1.2914,
+    "longitude": 103.864
+   },
+   {
+    "race_id": "race-03",
+    "weekend_id": "2026-03-20",
+    "friday": "2026-03-20",
+    "saturday": "2026-03-21",
+    "sunday": "2026-03-22",
+    "circuit_id": "shanghai",
+    "circuit_name": "Shanghai International Circuit",
+    "latitude": 31.3389,
+    "longitude": 121.22
+   },
+   {
+    "race_id": "race-04",
+    "weekend_id": "2026-04-03",
+    "friday": "2026-04-03",
+    "saturday": "2026-04-04",
+    "sunday": "2026-04-05",
+    "circuit_id": "suzuka",
+    "circuit_name": "Suzuka Circuit",
+    "latitude": 34.8431,
+    "longitude": 136.5419
+   },
+   {
+    "race_id": "race-05",
+    "weekend_id": "2026-04-10",
+    "friday": "2026-04-10",
+    "saturday": "2026-04-11",
+    "sunday": "2026-04-12",
+    "circuit_id": "baku",
+    "circuit_name": "Baku City Circuit",
+    "latitude": 40.3725,
+    "longitude": 49.8533
+   },
+   {
+    "race_id": "race-06",
+    "weekend_id": "2026-05-01",
+    "friday": "2026-05-01",
+    "saturday": "2026-05-02",
+    "sunday": "2026-05-03",
+    "circuit_id": "abu_dhabi",
+    "circuit_name": "Yas Marina Circuit",
+    "latitude": 24.4672,
+    "longitude": 54.6031
+   },
+   {
+    "race_id": "race-07",
+    "weekend_id": "2026-05-08",
+    "friday": "2026-05-08",
+    "saturday": "2026-05-09",
+    "sunday": "2026-05-10",
+    "circuit_id": "lusail",
+    "circuit_name": "Lusail International Circuit",
+    "latitude": 25.49,
+    "longitude": 51.4542
+   },
+   {
+    "race_id": "race-08",
+    "weekend_id": "2026-05-15",
+    "friday": "2026-05-15",
+    "saturday": "2026-05-16",
+    "sunday": "2026-05-17",
+    "circuit_id": "bahrain",
+    "circuit_name": "Bahrain International Circuit",
+    "latitude": 26.0325,
+    "longitude": 50.5106
+   },
+   {
+    "race_id": "race-09",
+    "weekend_id": "2026-05-29",
+    "friday": "2026-05-29",
+    "saturday": "2026-05-30",
+    "sunday": "2026-05-31",
+    "circuit_id": "jeddah",
+    "circuit_name": "Jeddah Corniche Circuit",
+    "latitude": 21.6319,
+    "longitude": 39.1044
+   },
+   {
+    "race_id": "race-10",
+    "weekend_id": "2026-06-05",
+    "friday": "2026-06-05",
+    "saturday": "2026-06-06",
+    "sunday": "2026-06-07",
+    "circuit_id": "hungaroring",
+    "circuit_name": "Hungaroring",
+    "latitude": 47.5789,
+    "longitude": 19.2486
+   },
+   {
+    "race_id": "race-11",
+    "weekend_id": "2026-06-12",
+    "friday": "2026-06-12",
+    "saturday": "2026-06-13",
+    "sunday": "2026-06-14",
+    "circuit_id": "spielberg",
+    "circuit_name": "Red Bull Ring",
+    "latitude": 47.2197,
+    "longitude": 14.7647
+   },
+   {
+    "race_id": "race-12",
+    "weekend_id": "2026-07-03",
+    "friday": "2026-07-03",
+    "saturday": "2026-07-04",
+    "sunday": "2026-07-05",
+    "circuit_id": "monza",
+    "circuit_name": "Autodromo Nazionale Monza",
+    "latitude": 45.6156,
+    "longitude": 9.2811
+   },
+   {
+    "race_id": "race-13",
+    "weekend_id": "2026-07-10",
+    "friday": "2026-07-10",
+    "saturday": "2026-07-11",
+    "sunday": "2026-07-12",
+    "circuit_id": "monaco",
+    "circuit_name": "Circuit de Monaco",
+    "latitude": 43.7347,
+    "longitude": 7.4206
+   },
+   {
+    "race_id": "race-14",
+    "weekend_id": "2026-07-17",
+    "friday": "2026-07-17",
+    "saturday": "2026-07-18",
+    "sunday": "2026-07-19",
+    "circuit_id": "catalunya",
+    "circuit_name": "Circuit de Barcelona-Catalunya",
+    "latitude": 41.57,
+    "longitude": 2.2611
+   },
+   {
+    "race_id": "race-15",
+    "weekend_id": "2026-07-31",
+    "friday": "2026-07-31",
+    "saturday": "2026-08-01",
+    "sunday": "2026-08-02",
+    "circuit_id": "madring",
+    "circuit_name": "Madring",
+    "latitude": 40.4653,
+    "longitude": -3.6153
+   },
+   {
+    "race_id": "race-16",
+    "weekend_id": "2026-09-04",
+    "friday": "2026-09-04",
+    "saturday": "2026-09-05",
+    "sunday": "2026-09-06",
+    "circuit_id": "spa",
+    "circuit_name": "Circuit de Spa-Francorchamps",
+    "latitude": 50.4372,
+    "longitude": 5.9714
+   },
+   {
+    "race_id": "race-17",
+    "weekend_id": "2026-09-11",
+    "friday": "2026-09-11",
+    "saturday": "2026-09-12",
+    "sunday": "2026-09-13",
+    "circuit_id": "zandvoort",
+    "circuit_name": "Circuit Zandvoort",
+    "latitude": 52.3888,
+    "longitude": 4.5409
+   },
+   {
+    "race_id": "race-18",
+    "weekend_id": "2026-10-02",
+    "friday": "2026-10-02",
+    "saturday": "2026-10-03",
+    "sunday": "2026-10-04",
+    "circuit_id": "silverstone",
+    "circuit_name": "Silverstone Circuit",
+    "latitude": 52.0786,
+    "longitude": -1.0169
+   },
+   {
+    "race_id": "race-19",
+    "weekend_id": "2026-10-09",
+    "friday": "2026-10-09",
+    "saturday": "2026-10-10",
+    "sunday": "2026-10-11",
+    "circuit_id": "montreal",
+    "circuit_name": "Circuit Gilles-Villeneuve",
+    "latitude": 45.5,
+    "longitude": -73.5228
+   },
+   {
+    "race_id": "race-20",
+    "weekend_id": "2026-10-16",
+    "friday": "2026-10-16",
+    "saturday": "2026-10-17",
+    "sunday": "2026-10-18",
+    "circuit_id": "las_vegas",
+    "circuit_name": "Las Vegas Strip Circuit",
+    "latitude": 36.1147,
+    "longitude": -115.173
+   },
+   {
+    "race_id": "race-21",
+    "weekend_id": "2026-10-30",
+    "friday": "2026-10-30",
+    "saturday": "2026-10-31",
+    "sunday": "2026-11-01",
+    "circuit_id": "austin",
+    "circuit_name": "Circuit of the Americas",
+    "latitude": 30.1328,
+    "longitude": -97.6411
+   },
+   {
+    "race_id": "race-22",
+    "weekend_id": "2026-11-06",
+    "friday": "2026-11-06",
+    "saturday": "2026-11-07",
+    "sunday": "2026-11-08",
+    "circuit_id": "mexico_city",
+    "circuit_name": "Aut\u00f3dromo Hermanos Rodr\u00edguez",
+    "latitude": 19.4042,
+    "longitude": -99.0907
+   },
+   {
+    "race_id": "race-23",
+    "weekend_id": "2026-11-13",
+    "friday": "2026-11-13",
+    "saturday": "2026-11-14",
+    "sunday": "2026-11-15",
+    "circuit_id": "miami",
+    "circuit_name": "Miami International Autodrome",
+    "latitude": 25.958,
+    "longitude": -80.2389
+   },
+   {
+    "race_id": "race-24",
+    "weekend_id": "2026-12-04",
+    "friday": "2026-12-04",
+    "saturday": "2026-12-05",
+    "sunday": "2026-12-06",
+    "circuit_id": "interlagos",
+    "circuit_name": "Aut\u00f3dromo Jos\u00e9 Carlos Pace",
+    "latitude": -23.7036,
+    "longitude": -46.6997
+   }
+  ],
+  "breaks": [
+   "2026-03-27",
+   "2026-04-17",
+   "2026-04-24",
+   "2026-05-22",
+   "2026-06-19",
+   "2026-06-26",
+   "2026-07-24",
+   "2026-08-07",
+   "2026-08-14",
+   "2026-08-21",
+   "2026-08-28",
+   "2026-09-18",
+   "2026-09-25",
+   "2026-10-23",
+   "2026-11-20",
+   "2026-11-27"
+  ],
+  "weekend_count": 40,
+  "race_count": 24,
+  "break_count": 16,
+  "max_streak": 3
+ },
+ "segments": [
+  {
+   "segment_id": "seg-01",
+   "from_race_id": "race-01",
+   "to_race_id": "race-02",
+   "from_circuit_id": "albert_park",
+   "to_circuit_id": "singapore",
+   "distance_km": 6057.69
+  },
+  {
+   "segment_id": "seg-02",
+   "from_race_id": "race-02",
+   "to_race_id": "race-03",
+   "from_circuit_id": "singapore",
+   "to_circuit_id": "shanghai",
+   "distance_km": 3806.81
+  },
+  {
+   "segment_id": "seg-03",
+   "from_race_id": "race-03",
+   "to_race_id": "race-04",
+   "from_circuit_id": "shanghai",
+   "to_circuit_id": "suzuka",
+   "distance_km": 1477.89
+  },
+  {
+   "segment_id": "seg-04",
+   "from_race_id": "race-04",
+   "to_race_id": "race-05",
+   "from_circuit_id": "suzuka",
+   "to_circuit_id": "baku",
+   "distance_km": 7342.62
+  },
+  {
+   "segment_id": "seg-05",
+   "from_race_id": "race-05",
+   "to_race_id": "race-06",
+   "from_circuit_id": "baku",
+   "to_circuit_id": "abu_dhabi",
+   "distance_km": 1823.13
+  },
+  {
+   "segment_id": "seg-06",
+   "from_race_id": "race-06",
+   "to_race_id": "race-07",
+   "from_circuit_id": "abu_dhabi",
+   "to_circuit_id": "lusail",
+   "distance_km": 337.14
+  },
+  {
+   "segment_id": "seg-07",
+   "from_race_id": "race-07",
+   "to_race_id": "race-08",
+   "from_circuit_id": "lusail",
+   "to_circuit_id": "bahrain",
+   "distance_km": 112.11
+  },
+  {
+   "segment_id": "seg-08",
+   "from_race_id": "race-08",
+   "to_race_id": "race-09",
+   "from_circuit_id": "bahrain",
+   "to_circuit_id": "jeddah",
+   "distance_km": 1258.43
+  },
+  {
+   "segment_id": "seg-09",
+   "from_race_id": "race-09",
+   "to_race_id": "race-10",
+   "from_circuit_id": "jeddah",
+   "to_circuit_id": "hungaroring",
+   "distance_km": 3387.79
+  },
+  {
+   "segment_id": "seg-10",
+   "from_race_id": "race-10",
+   "to_race_id": "race-11",
+   "from_circuit_id": "hungaroring",
+   "to_circuit_id": "spielberg",
+   "distance_km": 339.79
+  },
+  {
+   "segment_id": "seg-11",
+   "from_race_id": "race-11",
+   "to_race_id": "race-12",
+   "from_circuit_id": "spielberg",
+   "to_circuit_id": "monza",
+   "distance_km": 456.5
+  },
+  {
+   "segment_id": "seg-12",
+   "from_race_id": "race-12",
+   "to_race_id": "race-13",
+   "from_circuit_id": "monza",
+   "to_circuit_id": "monaco",
+   "distance_km": 255.69
+  },
+  {
+   "segment_id": "seg-13",
+   "from_race_id": "race-13",
+   "to_race_id": "race-14",
+   "from_circuit_id": "monaco",
+   "to_circuit_id": "catalunya",
+   "distance_km": 485.65
+  },
+  {
+   "segment_id": "seg-14",
+   "from_race_id": "race-14",
+   "to_race_id": "race-15",
+   "from_circuit_id": "catalunya",
+   "to_circuit_id": "madring",
+   "distance_km": 507.97
+  },
+  {
+   "segment_id": "seg-15",
+   "from_race_id": "race-15",
+   "to_race_id": "race-16",
+   "from_circuit_id": "madring",
+   "to_circuit_id": "spa",
+   "distance_km": 1335.01
+  },
+  {
+   "segment_id": "seg-16",
+   "from_race_id": "race-16",
+   "to_race_id": "race-17",
+   "from_circuit_id": "spa",
+   "to_circuit_id": "zandvoort",
+   "distance_km": 238.6
+  },
+  {
+   "segment_id": "seg-17",
+   "from_race_id": "race-17",
+   "to_race_id": "race-18",
+   "from_circuit_id": "zandvoort",
+   "to_circuit_id": "silverstone",
+   "distance_km": 379.96
+  },
+  {
+   "segment_id": "seg-18",
+   "from_race_id": "race-18",
+   "to_race_id": "race-19",
+   "from_circuit_id": "silverstone",
+   "to_circuit_id": "montreal",
+   "distance_km": 5137.22
+  },
+  {
+   "segment_id": "seg-19",
+   "from_race_id": "race-19",
+   "to_race_id": "race-20",
+   "from_circuit_id": "montreal",
+   "to_circuit_id": "las_vegas",
+   "distance_km": 3612.76
+  },
+  {
+   "segment_id": "seg-20",
+   "from_race_id": "race-20",
+   "to_race_id": "race-21",
+   "from_circuit_id": "las_vegas",
+   "to_circuit_id": "austin",
+   "distance_km": 1759.61
+  },
+  {
+   "segment_id": "seg-21",
+   "from_race_id": "race-21",
+   "to_race_id": "race-22",
+   "from_circuit_id": "austin",
+   "to_circuit_id": "mexico_city",
+   "distance_km": 1201.87
+  },
+  {
+   "segment_id": "seg-22",
+   "from_race_id": "race-22",
+   "to_race_id": "race-23",
+   "from_circuit_id": "mexico_city",
+   "to_circuit_id": "miami",
+   "distance_km": 2064.12
+  },
+  {
+   "segment_id": "seg-23",
+   "from_race_id": "race-23",
+   "to_race_id": "race-24",
+   "from_circuit_id": "miami",
+   "to_circuit_id": "interlagos",
+   "distance_km": 6596.16
+  }
+ ],
+ "metrics": {
+  "total_distance_km": 49974.55,
+  "longest_hop_km": 7342.62,
+  "hops_over_5000_km": 4,
+  "region_changes": 6,
+  "region_backtracks": 0,
+  "baseline_distance_km": 105522.52,
+  "saving_km": null,
+  "baseline_status": "non_comparable:MONTHLY_MINIMUM_VIOLATION"
+ },
+ "constraints": [
+  {
+   "name": "weather",
+   "satisfied": true,
+   "violations": []
+  },
+  {
+   "name": "max_consecutive",
+   "satisfied": true,
+   "violations": []
+  },
+  {
+   "name": "summer_break",
+   "satisfied": true,
+   "violations": []
+  },
+  {
+   "name": "monthly_minimum",
+   "satisfied": true,
+   "violations": []
+  },
+  {
+   "name": "dec_end_pin",
+   "satisfied": true,
+   "violations": []
+  },
+  {
+   "name": "race_count_unique",
+   "satisfied": true,
+   "violations": []
+  }
+ ],
+ "solver": {
+  "name": "ortools",
+  "version": "9.15.6755",
+  "runtime_ms": 1061,
+  "seed": 0,
+  "status": "feasible_optimal",
+  "optimality_proven": true,
+  "origin": "ortools"
+ },
+ "data_version": "fia-grade1-2026-03-31+f1-2020-2026",
+ "provenance": {
+  "weather_version": "weather-v1",
+  "weather_sha256": "59a4610e73cdf4cae41f6e3e75738d04b5b55f2261a65bb2b6e58eaa1bacf3be",
+  "circuits_sha256": "7e2c0e1796fcd4cdadc8c2ae8b7783913df0c89565beb97c37a2aee107d0a412",
+  "weather_synthetic": true,
+  "scenario": {
+   "race_count": 24,
+   "circuit_ids": [
+    "albert_park",
+    "shanghai",
+    "suzuka",
+    "bahrain",
+    "jeddah",
+    "miami",
+    "montreal",
+    "monaco",
+    "catalunya",
+    "spielberg",
+    "silverstone",
+    "spa",
+    "hungaroring",
+    "zandvoort",
+    "monza",
+    "madring",
+    "baku",
+    "singapore",
+    "austin",
+    "mexico_city",
+    "interlagos",
+    "las_vegas",
+    "lusail",
+    "abu_dhabi"
+   ],
+   "season_year": 2026,
+   "max_consecutive": 3,
+   "summer_break_start": 22,
+   "summer_break_end": 24,
+   "pin_end_to_dec_week1": false
+  },
+  "requested_budget_s": 45.0,
+  "seed_schedule": [
+   0
+  ],
+  "attempts": [
+   {
+    "seed": 0,
+    "status": "feasible_optimal",
+    "km": 49974.54762202132,
+    "time_limit_s": 44.67200000002049,
+    "runtime_ms": 1061,
+    "candidate_validation_ms": 0,
+    "trace_id": "316ae242793b",
+    "presolve": true,
+    "num_workers": 1,
+    "hint_supplied": true,
+    "weather_feasible_pairs": 886,
+    "model_variables": 1510,
+    "model_constraints": 687,
+    "model_build_ms": 106,
+    "model_build_cpu_ms": 93,
+    "raw_status": "OPTIMAL",
+    "solver_limit_s": 44.67200000002049,
+    "solver_wall_ms": 933,
+    "solver_user_ms": 933,
+    "solve_cpu_ms": 890,
+    "solution_count": 1,
+    "first_solution_ms": 591,
+    "first_solution_km": 49974.549,
+    "last_solution_km": 49974.549,
+    "branches": 4570,
+    "conflicts": 7,
+    "search_started": null,
+    "presearch_ms": null,
+    "presolve_estimate_ms": null
+   }
+  ],
+  "timing_ms": {
+   "data_load": 0,
+   "precheck": 0,
+   "baseline": 1,
+   "heuristic": 216,
+   "hint_validation": 0,
+   "pipeline_total": 1284,
+   "presentation": 0,
+   "service_cpu": 1203
+  },
+  "total_runtime_ms": 1297
+ },
+ "scenario_id": "scn_77b9ced82f5f41b2a04a62194f2db349"
+}

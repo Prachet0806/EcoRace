@@ -11,6 +11,7 @@ interface Props {
   maxConsecutive: number;
   summerBreak: SummerBreak | null | undefined;
   onOptimize: () => void;
+  onShare: () => void;
 }
 
 export function OptimizationCommand({
@@ -22,6 +23,7 @@ export function OptimizationCommand({
   maxConsecutive,
   summerBreak,
   onOptimize,
+  onShare,
 }: Props) {
   const isReady = !disabled && !running;
 
@@ -98,6 +100,14 @@ export function OptimizationCommand({
           className="min-h-12 w-full max-w-md rounded-xl bg-rosso px-8 py-3 font-display text-lg font-medium text-white transition-colors hover:bg-rosso-hi disabled:opacity-40 disabled:hover:bg-rosso"
         >
           {running ? "Optimizing…" : "Run optimization"}
+        </button>
+        <button
+          type="button"
+          onClick={onShare}
+          disabled={disabled}
+          className="mt-3 min-h-10 rounded-lg border border-hairline px-4 py-2 font-tel text-xs text-mute transition-colors hover:bg-lift hover:text-ink disabled:opacity-40"
+        >
+          Copy scenario link
         </button>
       </div>
 

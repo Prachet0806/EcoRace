@@ -53,6 +53,21 @@ Rules:
   recomputed as if the solver had said it.
 - Keyboard use, visible focus, labels and live status messages must keep working.
 
+## Less work for the server
+
+The hosted API solves one run at a time, so the frontend avoids needless runs:
+
+- **Official result.** `lib/official-run.json` is solved in advance and shipped
+  with the app. A backend test fails when it no longer matches the data or the
+  solver; `python backend/tests/build_official_run.py` rebuilds it.
+- **Reuse.** The same scenario is not sent twice from one tab if its saved result
+  is proven optimal and uses the current circuit data. Circuit order counts,
+  because the baseline follows it.
+- **Scenario links.** `/?circuits=a.b.c&season=2026&streak=3&break=22-24` fills
+  the builder but never starts a run. Break values are 0-based weekend positions,
+  or `none`. Links are checked like any other input, and replacing an existing
+  draft needs a click.
+
 ## Decisions
 
 Code comments refer to these by ID.

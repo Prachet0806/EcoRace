@@ -16,6 +16,8 @@ import { RunReport } from "@/features/results/RunReport";
 import { TravelLegs } from "@/features/results/TravelLegs";
 import { useRunResult } from "@/features/results/useRunResult";
 import { downloadScheduleCsv, downloadTravelLegsCsv } from "@/features/results/exports";
+import { officialRun } from "@/lib/official-run";
+import { copyScenarioLink } from "@/lib/share-link";
 import type { HoverTarget } from "@/lib/types";
 
 // Client-only: MapLibre needs window/WebGL.
@@ -89,6 +91,15 @@ export default function ResultsPage({ params }: { params: Promise<{ runId: strin
   }
 
   const { run } = load;
+  const scenario = run.provenance?.scenario;
+  const share = scenario && (() => copyScenarioLink({
+    circuitIds: scenario.circuit_ids,
+    seasonYear: scenario.season_year,
+    maxConsecutive: scenario.max_consecutive,
+    summerBreak: scenario.summer_break_start === null || scenario.summer_break_end === null
+      ? null
+      : { start: scenario.summer_break_start, end: scenario.summer_break_end },
+  }));
   return (
     <>
       <div className="screen-only">
@@ -103,7 +114,7 @@ export default function ResultsPage({ params }: { params: Promise<{ runId: strin
           }
           meta={
             <span className="font-tel text-xs text-mute">
-              {run.run_id} · season {run.season_year} · {run.calendar.race_count} races · this browser session
+              {run.run_id} · season {run.season_year} · {run.calendar.race_count} races · {run.run_id === officialRun.run_id ? "official 2026 venue set, solved in advance" : "this browser session"}
             </span>
           }
           badge={
@@ -118,25 +129,32 @@ export default function ResultsPage({ params }: { params: Promise<{ runId: strin
             This route minimizes estimated great-circle travel distance while meeting the listed calendar and weather constraints.
             The longest legs and region changes below help judge its practical travel pattern.
           </p>
-          <details className="relative shrink-0">
-            <summary className="min-h-10 cursor-pointer list-none rounded-lg border border-hairline px-3 py-2 font-tel text-sm hover:bg-lift">
-              Export results <span aria-hidden="true">⌄</span>
-            </summary>
-            <div className="absolute right-0 z-20 mt-2 grid min-w-56 gap-1 rounded-xl border border-hairline bg-card p-2 shadow-2xl">
-              <button type="button" onClick={() => downloadScheduleCsv(run, circuits)} className="rounded-lg px-3 py-2 text-left text-sm hover:bg-lift">
-                Season schedule (CSV)
+          <div className="flex shrink-0 items-start gap-2">
+            {share && (
+              <button type="button" onClick={share} className="min-h-10 rounded-lg border border-hairline px-3 py-2 font-tel text-sm hover:bg-lift">
+                Copy scenario link
               </button>
-              <button type="button" onClick={() => downloadTravelLegsCsv(run, circuits)} className="rounded-lg px-3 py-2 text-left text-sm hover:bg-lift">
-                Travel legs (CSV)
-              </button>
-              <button type="button" onClick={printReport} className="rounded-lg px-3 py-2 text-left text-sm hover:bg-lift">
-                Summary report (PDF)
-              </button>
-              <button type="button" onClick={download} className="rounded-lg px-3 py-2 text-left text-sm hover:bg-lift">
-                Full result (JSON)
-              </button>
-            </div>
-          </details>
+            )}
+            <details className="relative">
+              <summary className="min-h-10 cursor-pointer list-none rounded-lg border border-hairline px-3 py-2 font-tel text-sm hover:bg-lift">
+                Export results <span aria-hidden="true">⌄</span>
+              </summary>
+              <div className="absolute right-0 z-20 mt-2 grid min-w-56 gap-1 rounded-xl border border-hairline bg-card p-2 shadow-2xl">
+                <button type="button" onClick={() => downloadScheduleCsv(run, circuits)} className="rounded-lg px-3 py-2 text-left text-sm hover:bg-lift">
+                  Season schedule (CSV)
+                </button>
+                <button type="button" onClick={() => downloadTravelLegsCsv(run, circuits)} className="rounded-lg px-3 py-2 text-left text-sm hover:bg-lift">
+                  Travel legs (CSV)
+                </button>
+                <button type="button" onClick={printReport} className="rounded-lg px-3 py-2 text-left text-sm hover:bg-lift">
+                  Summary report (PDF)
+                </button>
+                <button type="button" onClick={download} className="rounded-lg px-3 py-2 text-left text-sm hover:bg-lift">
+                  Full result (JSON)
+                </button>
+              </div>
+            </details>
+          </div>
         </div>
 
         <MetricsDashboard run={run} />

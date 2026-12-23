@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
@@ -25,8 +26,11 @@ const SelectionMap = dynamic(() => import("@/features/geography/SelectionMap").t
   loading: () => <p className="font-tel text-sm text-mute">Loading preview…</p>,
 });
 import { EcoRaceApiError, api } from "@/lib/api-client";
-import { isValidRunPayload, saveRun } from "@/lib/recent-runs";
+import { officialRun } from "@/lib/official-run";
+import { findSolvedRun, isValidRunPayload, saveRun } from "@/lib/recent-runs";
 import { MAX_RACES, MIN_RACES, selectionError, useScenarioStore } from "@/lib/scenario-store";
+import { copyScenarioLink, parseScenarioQuery, type SharedScenario } from "@/lib/share-link";
+import { useToastStore } from "@/lib/useToastStore";
 
 // Builder workstation v2.1: header → status → workspace → geography →
 // rules → command. Two-pane selection invariant unchanged.
@@ -48,6 +52,7 @@ export default function EcoRacePage() {
     toggle,
     clear,
     replaceSelection,
+    loadScenario,
     setRaceCount,
     setCalendarSource,
     setMaxConsecutive,
@@ -61,6 +66,8 @@ export default function EcoRacePage() {
   const [optimizationPhase, setOptimizationPhase] = useState<OptimizationPhase>("idle");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [scenarioHydrated, setScenarioHydrated] = useState(false);
+  const [sharedScenario, setSharedScenario] = useState<SharedScenario | null>(null);
+  const officialIds = useMemo(() => official2026VenueIds(circuits), [circuits]);
 
   useEffect(() => {
     const unsubscribe = useScenarioStore.persist.onFinishHydration(() => setScenarioHydrated(true));
@@ -80,12 +87,45 @@ export default function EcoRacePage() {
     return () => window.clearInterval(interval);
   }, [optimizationPhase]);
 
+  const openSharedScenario = useCallback(
+    (shared: SharedScenario) => {
+      loadScenario({
+        selectedTrackIds: shared.circuitIds,
+        seasonYear: shared.seasonYear,
+        calendarSource: shared.circuitIds.join() === officialIds.join() ? "official-2026-venues" : "custom",
+        maxConsecutive: shared.maxConsecutive,
+        summerBreak: shared.summerBreak,
+      });
+      setSharedScenario(null);
+    },
+    [loadScenario, officialIds],
+  );
+
+  // Open a scenario link once, then clear the address so a reload keeps later
+  // edits. Ask first when it would replace a different draft.
+  useEffect(() => {
+    if (!scenarioHydrated) return;
+    const shared = parseScenarioQuery(window.location.search, circuits.map((c) => c.id));
+    if (shared === null) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    const draft = useScenarioStore.getState().selectedTrackIds;
+    if (shared === "invalid") {
+      useToastStore.getState().add("This scenario link is incomplete or out of date.", "error", 8000);
+    } else if (draft.length === 0 || draft.join() === shared.circuitIds.join()) {
+      openSharedScenario(shared);
+    } else {
+      setSharedScenario(shared);
+    }
+  }, [scenarioHydrated, circuits, openSharedScenario]);
+
   // Default summer break: first 3 August weekends, applied once after the
   // persisted scenario loads and no explicit choice exists. An explicit Off
   // choice remains off across builder reloads.
   const augustDefaultApplied = useRef(false);
   useEffect(() => {
-    if (!scenarioHydrated || weekends.length === 0 || summerBreak !== undefined || augustDefaultApplied.current) return;
+    if (!scenarioHydrated || weekends.length === 0 || augustDefaultApplied.current) return;
+    // Read the store: a scenario link may have set the break in this same pass.
+    if (useScenarioStore.getState().summerBreak !== undefined) return;
     augustDefaultApplied.current = true;
     const august = firstAugustWeeks(weekends, 3);
     if (august) setSummerBreak(august);
@@ -93,7 +133,6 @@ export default function EcoRacePage() {
 
   const invalid = selectionError(selectedTrackIds.length, raceCount);
   const running = status === "optimizing";
-  const officialIds = useMemo(() => official2026VenueIds(circuits), [circuits]);
   const sourceLocked = calendarSource === "official-2026-venues";
   const selected = useMemo(
     () => selectedTrackIds.map((id) => circuits.find((c) => c.id === id)).filter((c) => c !== undefined),
@@ -115,9 +154,6 @@ export default function EcoRacePage() {
 
   const runOptimization = useCallback(
     async (circuitIds: string[], count: number) => {
-      setOptimizing();
-      setOptimizationPhase("preparing");
-
       const body = {
         race_count: count,
         circuit_ids: circuitIds,
@@ -126,6 +162,18 @@ export default function EcoRacePage() {
         summer_break_start: summerBreak?.start ?? null,
         summer_break_end: summerBreak?.end ?? null,
       };
+
+      const solved = findSolvedRun(body);
+      if (solved) {
+        saveRun(solved);
+        setDone(solved);
+        useToastStore.getState().add("This scenario was already solved, so the saved result opened.", "info");
+        router.push(`/results/${solved.run_id}`);
+        return;
+      }
+
+      setOptimizing();
+      setOptimizationPhase("preparing");
 
       try {
         setOptimizationPhase("optimizing");
@@ -217,6 +265,35 @@ export default function EcoRacePage() {
             </span>
           }
         />
+
+        {sharedScenario && (
+          <section aria-label="Shared scenario" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-giallo/50 bg-card p-5">
+            <p className="text-sm text-ink">
+              Open the shared scenario with {sharedScenario.circuitIds.length} circuits? It replaces the {selectedTrackIds.length} you have selected.
+            </p>
+            <div className="flex gap-3">
+              <button type="button" onClick={() => setSharedScenario(null)} className="rounded-lg border border-hairline px-4 py-2 font-tel text-xs font-medium text-mute hover:bg-lift hover:text-ink">
+                Keep mine
+              </button>
+              <button type="button" onClick={() => openSharedScenario(sharedScenario)} className="rounded-lg bg-rosso px-4 py-2 font-tel text-xs font-medium text-white hover:bg-rosso-hi">
+                Open shared scenario
+              </button>
+            </div>
+          </section>
+        )}
+
+        <Link
+          href={`/results/${officialRun.run_id}`}
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-card p-5 transition-colors hover:bg-lift/40"
+        >
+          <span>
+            <span className="block font-display text-base font-medium text-ink">See a finished example</span>
+            <span className="mt-0.5 block text-xs text-mute">
+              The official 2026 venue set, already optimized: {officialRun.calendar.race_count} races, {Math.round(officialRun.metrics.total_distance_km).toLocaleString("en-US")} km, proven shortest.
+            </span>
+          </span>
+          <span className="font-tel text-sm text-rosso-ink">View result <span aria-hidden="true">→</span></span>
+        </Link>
 
         {/* Section 01: Circuit Selection */}
         <PlannerSectionHeader
@@ -345,6 +422,7 @@ export default function EcoRacePage() {
               maxConsecutive={maxConsecutive}
               summerBreak={summerBreak}
               onOptimize={onOptimize}
+              onShare={() => copyScenarioLink({ circuitIds: selectedTrackIds, seasonYear, maxConsecutive, summerBreak: summerBreak ?? null })}
             />
           </>
         )}
